@@ -119,3 +119,11 @@ The user requested that diorrego/diorrego contain only a profile introduction RE
 ## Profile repository separation GREEN
 
 The profile artifact check now confirms a single tracked README.md, a personal introduction, direct contact and a working banner hosted by the website. It rejects project setup instructions, obsolete URL paths and em dashes. The profile commit tree contains only README.md. The website's 34 behavior tests and 21-file build pass after updating repository instructions; its source publishes only to the account-site origin. GitHub descriptions and profile topics now reflect the separate purposes, without SEM research in the website's About description.
+
+## OnPuck project RED to GREEN
+
+The user asked to include OnPuck in the portfolio. Facts come only from the public site https://www.onpuck.com/: Diego is "Co-founder, engineer" with Paula Riquelme, woku is the lab, the evidence workflow was applied there with human-led interviews, and the simulator is a separate research prototype whose blind prediction of a live A/B test passed and held in 4 of 5 reruns while another missed.
+
+Tests were written first. They require OnPuck as a featured product directly after woku, its public role and canonical link, product filtering, an honest story that keeps the miss and claims no customers, Spanish localization, no-JS access, the 2026 journey and About mentions, the meta description, and OnPuck entries in llms.txt and profile.md. Existing counts moved from 9 to 10 projects and from 3 to 4 featured rows. The local `red-onpuck.log` (ignored) reports 28 passing and 9 failing tests.
+
+After implementation, all 37 tests pass (`green-onpuck.log`, ignored) and the build emits 21 allowlisted files. Desktop 1440px, Spanish 390px and English 320px captures show the new row matching the incumbent featured pattern with no horizontal overflow. No new styles, assets or social previews were needed.

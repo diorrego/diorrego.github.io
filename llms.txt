@@ -12,6 +12,7 @@ The website is English-first, with Spanish available through its language contro
 ## Products
 
 - [woku](https://woku.app/): Customer experience product; Diego is founder and CTO of its current stage.
+- [OnPuck](https://www.onpuck.com/): User stories turned into specs checked against code, analytics and logs; Diego is cofounder and engineer since 2026, with woku as its lab.
 - [Inpla](https://inpla.ai/): Conversational business intelligence; Diego's cofounder role ended in January 2026.
 - [Veily](https://veily.dev/): Privacy in AI workflows.
 - [Wondeya](https://wondeya.com/): Product experiences and experimentation.

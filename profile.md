@@ -8,6 +8,8 @@ This is the public Markdown companion to [my portfolio](https://diorrego.github.
 
 I lead technology at [woku](https://woku.app/) as founder and CTO of its current customer experience stage, which began in September 2023 after a pivot from employee recognition. My work combines understanding problems, designing experiences and building software.
 
+In 2026 I cofounded [OnPuck](https://www.onpuck.com/) with Paula Riquelme, where I research and build the models behind it. OnPuck turns user stories into specs checked against code, analytics and logs, for coding agents to build. woku is its lab: we applied the workflow there with human-led interviews and shipped the resulting changes. A separate research prototype tests specs on simulated users; one blind prediction of a live A/B test passed and held in 4 of 5 reruns, and another missed.
+
 Selected projects include [Wondeya](https://wondeya.com/), [Muveya](https://muveya.com/), [Veily](https://veily.dev/) and conversational business intelligence at [Inpla](https://inpla.ai/). My cofounder role at Inpla ended in January 2026. The portfolio also covers mkt-cli, Toolgate, Torvi and stow. I was COO and cofounder of stow and participated in BUILD 3 at Start-Up Chile.
 
 ## Applied research and statistical foundations
@@ -38,7 +40,7 @@ Source: [Análisis del bienestar de los colaboradores de una clínica dental, 20
 - 2020 to 2022: COO and cofounder of stow, software development and BUILD 3 at Start-Up Chile.
 - 2023: woku's pivot to customer experience; founder and CTO of this stage since September.
 - 2025: Cofounding Inpla and developing Veily, focused on conversational BI and privacy in AI workflows.
-- 2026: Wondeya, Muveya, public tools and experiments with agents. Inpla's role ended in January.
+- 2026: Cofounding OnPuck; Wondeya, Muveya, public tools and experiments with agents. Inpla's role ended in January.
 
 ## Skills and tools
 
