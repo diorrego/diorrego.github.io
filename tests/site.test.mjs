@@ -55,7 +55,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
  test('project filters and Inpla detail preserve verified dates',async()=>{
   const {p,context}=await page();
-  assert.equal(await p.locator('[data-project]').count(),9);
+  assert.equal(await p.locator('[data-project]').count(),10);
   await p.getByRole('button',{name:'Tools',exact:true}).click();
   assert.equal(await p.locator('[data-project]:visible').count(),3);
   assert.match(await p.locator('#filter-status').innerText(),/3/);
@@ -93,7 +93,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
  test('content works without JavaScript and does not depend on canvas',async()=>{
   const {p,context}=await page({javaScriptEnabled:false});
-  assert.equal(await p.locator('[data-project]:visible').count(),9);
+  assert.equal(await p.locator('[data-project]:visible').count(),10);
   await p.locator('#inpla summary').click();assert.match(await p.locator('#inpla').innerText(),/January 2026/);
   assert.equal(await p.locator('#contact').isVisible(),true);
   assert.equal(await p.getByRole('button',{name:'Pause animations'}).count(),0);
@@ -121,7 +121,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   assert.equal(new URL(p.url()).pathname,'/');
   await p.waitForFunction(()=>document.documentElement.lang==='es');
   assert.equal(await p.locator('html').getAttribute('lang'),'es');
-  assert.equal(await p.locator('[data-project]:visible').count(),9);
+  assert.equal(await p.locator('[data-project]:visible').count(),10);
   assert.match(await p.locator('h1').innerText(),/Diego Orrego/);
   await p.getByRole('button',{name:'Leer en inglés',exact:true}).click();
   await p.waitForFunction(()=>document.documentElement.lang==='en');
@@ -151,7 +151,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const {p,context}=await page({javaScriptEnabled:false});await p.goto(url+'/es/');
   assert.equal(await p.locator('html').getAttribute('lang'),'en');
   assert.match(await p.locator('h1').innerText(),/Diego Orrego/);
-  assert.equal(await p.locator('[data-project]:visible').count(),9);
+  assert.equal(await p.locator('[data-project]:visible').count(),10);
   await context.close();
  });
  test('locale catalogs have matching keys and preserve code in English',async()=>{
@@ -179,7 +179,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
    const heading=element.querySelector('h3');const metadata=element.querySelector('.project-role');
    return Boolean(heading.compareDocumentPosition(metadata)&Node.DOCUMENT_POSITION_FOLLOWING);
   }));
-  assert.deepEqual(order,[true,true,true]);await context.close();
+  assert.deepEqual(order,[true,true,true,true]);await context.close();
  });
  test('a failed Spanish catalog preserves English content and explains recovery',async()=>{
   const {p,context}=await page();
@@ -256,7 +256,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const {p,context}=await page({javaScriptEnabled:false});
   assert.equal(await p.locator('#black-hole-fallback').isVisible(),true);
   assert.equal(await p.locator('#universe').getAttribute('data-motion'),'static');
-  assert.equal(await p.locator('[data-project]:visible').count(),9);
+  assert.equal(await p.locator('[data-project]:visible').count(),10);
   await context.close();
  });
 
@@ -443,5 +443,61 @@ async function page(options={},path='/'){const context=await browser.newContext(
    assert.equal(parsed.namespace,'http://www.sitemaps.org/schemas/sitemap/0.9');
    assert.deepEqual(parsed.locations,['https://diorrego.github.io/']);
   }
+  await context.close();
+ });
+
+ test('OnPuck is a featured product next to woku with its public role, honest evidence and link',async()=>{
+  const {p,context}=await page();
+  const featured=await p.locator('.featured-projects > [data-project]').evaluateAll(elements=>elements.map(element=>element.id));
+  assert.deepEqual(featured.slice(0,2),['woku','onpuck']);
+  const onpuck=p.locator('#onpuck');
+  assert.equal(await onpuck.getAttribute('data-kind'),'product');
+  assert.equal(await onpuck.getByRole('heading',{level:3}).innerText(),'OnPuck');
+  assert.match(await onpuck.locator('.project-role').innerText(),/Cofounder & engineer · Since 2026/);
+  assert.equal(await onpuck.locator('a[href="https://www.onpuck.com/"]').count(),1);
+  await p.getByRole('button',{name:'Products',exact:true}).click();
+  assert.equal(await onpuck.isVisible(),true);
+  await p.getByRole('button',{name:'Tools',exact:true}).click();
+  assert.equal(await onpuck.isVisible(),false);
+  await p.getByRole('button',{name:'All',exact:true}).click();
+  await onpuck.locator('summary').click();
+  const story=await onpuck.innerText();
+  assert.match(story,/woku is our lab/);
+  assert.match(story,/4 of 5 reruns/);
+  assert.match(story,/missed/);
+  assert.equal(/customers?\b|testimonial|accuracy of \d/i.test(story),false);
+  assert.match(await p.locator('#journey').innerText(),/OnPuck/);
+  assert.match(await p.locator('#about').innerText(),/OnPuck/);
+  assert.match(await p.locator('meta[name="description"]').getAttribute('content'),/OnPuck/);
+  await context.close();
+ });
+
+ test('OnPuck is localized in Spanish and readable without JavaScript',async()=>{
+  const {p,context}=await page();
+  await p.getByRole('button',{name:'Read in Spanish',exact:true}).click();
+  await p.waitForFunction(()=>document.documentElement.lang==='es');
+  const onpuck=p.locator('#onpuck');
+  assert.match(await onpuck.locator('.project-role').innerText(),/Cofundador & ingeniero · Desde 2026/);
+  await onpuck.locator('summary').click();
+  const story=await onpuck.innerText();
+  assert.match(story,/woku es nuestro laboratorio/);
+  assert.match(story,/4 de 5/);
+  assert.match(await onpuck.locator('a[href="https://www.onpuck.com/"]').innerText(),/Conocer OnPuck/);
+  assert.match(await p.locator('#journey').innerText(),/OnPuck/);
+  await context.close();
+  const noScript=await page({javaScriptEnabled:false});
+  assert.equal(await noScript.p.locator('#onpuck').isVisible(),true);
+  await noScript.p.locator('#onpuck summary').click();
+  assert.match(await noScript.p.locator('#onpuck').innerText(),/woku is our lab/);
+  await noScript.context.close();
+ });
+
+ test('public Markdown companions list OnPuck with its canonical link',async()=>{
+  const {p,context}=await page();
+  const overview=await (await p.request.get(url+'/llms.txt')).text();
+  assert.match(overview,/- \[OnPuck\]\(https:\/\/www.onpuck.com\/\): .+/);
+  const profile=await (await p.request.get(url+'/profile.md')).text();
+  assert.match(profile,/\[OnPuck\]\(https:\/\/www.onpuck.com\/\)/);
+  assert.match(profile,/2026:.*OnPuck/);
   await context.close();
  });
