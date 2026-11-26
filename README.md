@@ -8,7 +8,7 @@ Engineer, entrepreneur and product builder in Concepción, Chile. I move between
 
 ## From understanding people to building products
 
-My career brings together engineering, organizational wellbeing and entrepreneurship. I have designed and sold services, driven innovation inside organizations and built software products. Today I lead technology at **woku** as founder and CTO of its current customer experience stage.
+My career brings together engineering, organizational wellbeing and entrepreneurship. I have designed and sold services, driven innovation inside organizations and built software products. Today I lead technology at **woku** as founder and CTO of its current customer experience stage, and I cofounded **OnPuck**, where I research and build the models that turn user stories into evidence.
 
 I stay close to the problem and the people who live it. Research, product discovery, design and implementation are connected parts of how I work.
 
@@ -17,6 +17,7 @@ I stay close to the problem and the people who live it. Research, product discov
 | Project | Focus |
 | --- | --- |
 | [woku](https://woku.app/) | Customer experience, following a pivot from employee recognition. Founder and CTO of the current stage since September 2023. |
+| [OnPuck](https://www.onpuck.com/) | User stories turned into specs checked against code, analytics and logs. Cofounder and engineer since 2026; woku is its lab. |
 | [Veily](https://veily.dev/) | Privacy in AI workflows. |
 | [Inpla](https://inpla.ai/) | Conversational business intelligence. My cofounder role ended in January 2026. |
 | [Wondeya](https://wondeya.com/) | Product experiences and experimentation. |
