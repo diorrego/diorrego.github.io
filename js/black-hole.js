@@ -219,7 +219,10 @@ export async function initializeBlackHole() {
   }
   if (!renderer) renderer = createCanvasRenderer(canvas);
   scene.dataset.procedural = 'true';
-  if (!renderer) return { render() {} };
+  if (!renderer) {
+    scene.dataset.renderer = 'svg';
+    return { render() {} };
+  }
   renderer.render(0, false);
   scene.dataset.renderer = renderer.kind;
   scene.dataset.artReady = 'true';

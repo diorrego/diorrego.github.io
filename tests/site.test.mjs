@@ -55,10 +55,10 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
  test('project filters and Inpla detail preserve verified dates',async()=>{
   const {p,context}=await page();
-  assert.equal(await p.locator('[data-project]').count(),10);
+  assert.equal(await p.locator('[data-project]').count(),11);
   await p.getByRole('button',{name:'Tools',exact:true}).click();
-  assert.equal(await p.locator('[data-project]:visible').count(),3);
-  assert.match(await p.locator('#filter-status').innerText(),/3/);
+  assert.equal(await p.locator('[data-project]:visible').count(),4);
+  assert.match(await p.locator('#filter-status').innerText(),/4/);
   await p.getByRole('button',{name:'All',exact:true}).click();
   await p.locator('#inpla summary').click();assert.match(await p.locator('#inpla').innerText(),/January 2026/);
   assert.equal(await p.locator('#inpla details').getAttribute('open'),'');
@@ -93,7 +93,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
  test('content works without JavaScript and does not depend on canvas',async()=>{
   const {p,context}=await page({javaScriptEnabled:false});
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   await p.locator('#inpla summary').click();assert.match(await p.locator('#inpla').innerText(),/January 2026/);
   assert.equal(await p.locator('#contact').isVisible(),true);
   assert.equal(await p.getByRole('button',{name:'Pause animations'}).count(),0);
@@ -121,7 +121,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   assert.equal(new URL(p.url()).pathname,'/');
   await p.waitForFunction(()=>document.documentElement.lang==='es');
   assert.equal(await p.locator('html').getAttribute('lang'),'es');
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   assert.match(await p.locator('h1').innerText(),/Diego Orrego/);
   await p.getByRole('button',{name:'Leer en inglés',exact:true}).click();
   await p.waitForFunction(()=>document.documentElement.lang==='en');
@@ -136,7 +136,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   assert.equal(await p.getByRole('button',{name:'Cerrar menú'}).getAttribute('aria-expanded'),'true');
   await p.getByRole('button',{name:'Cerrar menú'}).click();
   await p.getByRole('button',{name:'Herramientas',exact:true}).click();
-  assert.match(await p.locator('#filter-status').innerText(),/3 proyectos/);
+  assert.match(await p.locator('#filter-status').innerText(),/4 proyectos/);
   await p.getByRole('button',{name:'Todos',exact:true}).click();
   await p.locator('#inpla summary').click();
   assert.match(await p.locator('#inpla').innerText(),/enero de 2026/);
@@ -151,7 +151,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const {p,context}=await page({javaScriptEnabled:false});await p.goto(url+'/es/');
   assert.equal(await p.locator('html').getAttribute('lang'),'en');
   assert.match(await p.locator('h1').innerText(),/Diego Orrego/);
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   await context.close();
  });
  test('locale catalogs have matching keys and preserve code in English',async()=>{
@@ -179,7 +179,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
    const heading=element.querySelector('h3');const metadata=element.querySelector('.project-role');
    return Boolean(heading.compareDocumentPosition(metadata)&Node.DOCUMENT_POSITION_FOLLOWING);
   }));
-  assert.deepEqual(order,[true,true,true,true]);await context.close();
+  assert.deepEqual(order,[true,true,true,true,true]);await context.close();
  });
  test('a failed Spanish catalog preserves English content and explains recovery',async()=>{
   const {p,context}=await page();
@@ -256,8 +256,68 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const {p,context}=await page({javaScriptEnabled:false});
   assert.equal(await p.locator('#black-hole-fallback').isVisible(),true);
   assert.equal(await p.locator('#universe').getAttribute('data-motion'),'static');
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   await context.close();
+ });
+ test('with JavaScript the first art visitors see is the pixel disk, never the smooth ring fallback',async()=>{
+  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});context.setDefaultTimeout(5000);
+  const p=await context.newPage();const pageErrors=[];p.on('pageerror',e=>pageErrors.push(e.message));
+  let releaseArt,releaseCopy;const art=new Promise(r=>releaseArt=r),copy=new Promise(r=>releaseCopy=r);
+  await p.route('**/js/black-hole.js',async route=>{await art;await route.continue();});
+  await p.route('**/locales/en.json',async route=>{await copy;await route.continue();});
+  await p.goto(url+'/',{waitUntil:'commit'});
+  await p.waitForFunction(()=>document.querySelector('#black-hole-fallback')&&getComputedStyle(document.querySelector('#universe')).position!=='static');
+  // Opacity keeps the SVG as the art's accessible name while it is not painted.
+  const ringsPainted=()=>p.locator('#black-hole-fallback').evaluate(svg=>getComputedStyle(svg).visibility!=='hidden'&&getComputedStyle(svg).opacity!=='0');
+  assert.equal(await ringsPainted(),false,'smooth rings painted while scripts load');
+  assert.equal(await p.getByRole('img',{name:'Black hole with a glowing accretion disk'}).count(),1);
+  releaseArt();
+  await p.waitForFunction(()=>document.querySelector('#universe').dataset.artReady==='true');
+  assert.equal(await ringsPainted(),false);
+  releaseCopy();
+  await p.waitForFunction(()=>document.documentElement.classList.contains('js'));
+  assert.deepEqual(pageErrors,[]);
+  await context.close();
+ });
+ test('the hero card keeps its size, position and words when scripts finish loading',async()=>{
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+   const context=await browser.newContext({viewport,reducedMotion:'reduce'});context.setDefaultTimeout(5000);
+   const p=await context.newPage();const pageErrors=[];p.on('pageerror',e=>pageErrors.push(e.message));
+   let release;const held=new Promise(r=>release=r);
+   await p.route('**/js/black-hole.js',async route=>{await held;await route.continue();});
+   await p.goto(url+'/',{waitUntil:'commit'});
+   await p.waitForFunction(()=>document.querySelector('.hero-links')&&getComputedStyle(document.querySelector('#universe')).position!=='static');
+   await p.evaluate(()=>document.fonts.ready);
+   const card=()=>p.locator('.hero-copy').evaluate(el=>{const box=el.getBoundingClientRect();return {top:Math.round(box.top),height:Math.round(box.height),cta:el.querySelector('.button').innerText};});
+   const loading=await card();
+   assert.equal(await p.locator('#terminal-command').isVisible(),false,'terminal input usable before its script');
+   release();
+   await p.waitForFunction(()=>document.documentElement.classList.contains('js'));
+   assert.deepEqual(await card(),loading,`hero card moved at ${viewport.width}px`);
+   assert.equal(await p.locator('#terminal-command').isVisible(),true);
+   assert.deepEqual(pageErrors,[]);
+   await context.close();
+  }
+ });
+ test('mobile navigation and hero art stay usable whenever scripts do not run',async()=>{
+  const usable=async(p,label)=>{
+   assert.equal(await p.locator('#navigation').getByRole('link',{name:'Projects',exact:true}).isVisible(),true,`navigation hidden: ${label}`);
+   assert.equal(await p.locator('#black-hole-fallback').evaluate(svg=>getComputedStyle(svg).opacity),'1',`art hidden: ${label}`);
+   assert.equal(await p.locator('.terminal-interaction').evaluate(row=>getComputedStyle(row).display),'none',`empty terminal row: ${label}`);
+  };
+  const disabled=await page({viewport:{width:390,height:844},javaScriptEnabled:false});
+  await usable(disabled.p,'JavaScript disabled');
+  const blocked=await page({viewport:{width:390,height:844}});
+  // Extensions such as NoScript block scripts with a policy while the scripting media feature stays enabled.
+  await blocked.p.route(url+'/',async route=>{const response=await route.fetch();await route.fulfill({response,headers:{...response.headers(),'content-security-policy':"script-src 'none'"}});});
+  await blocked.p.reload();
+  await usable(blocked.p,'scripts blocked by policy');
+  const failed=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});failed.setDefaultTimeout(5000);
+  const p=await failed.newPage();await p.clock.install();
+  await p.route('**/js/black-hole.js',route=>route.abort());
+  await p.goto(url+'/');
+  await p.clock.runFor(5000);
+  await usable(p,'module failed to load');
  });
 
  test('black-hole rendering is generated in code without loading the reference bitmap',async()=>{
@@ -499,5 +559,44 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const profile=await (await p.request.get(url+'/profile.md')).text();
   assert.match(profile,/\[OnPuck\]\(https:\/\/www.onpuck.com\/\)/);
   assert.match(profile,/2026:.*OnPuck/);
+  await context.close();
+ });
+
+ test('Telar is a featured open framework directly after OnPuck with its honest status and repository link',async()=>{
+  const {p,context}=await page();
+  const featured=await p.locator('.featured-projects > [data-project]').evaluateAll(elements=>elements.map(element=>element.id));
+  assert.deepEqual(featured.slice(0,3),['woku','onpuck','telar']);
+  const telar=p.locator('#telar');
+  assert.equal(await telar.getAttribute('data-kind'),'tool');
+  assert.equal(await telar.getByRole('heading',{level:3}).innerText(),'Telar');
+  assert.match(await telar.locator('.project-role').innerText(),/Creator · Open source · 2026/);
+  assert.equal(await telar.locator('a[href="https://github.com/diorrego/telar"]').count(),1);
+  await p.getByRole('button',{name:'Tools',exact:true}).click();
+  assert.equal(await telar.isVisible(),true);
+  await p.getByRole('button',{name:'Products',exact:true}).click();
+  assert.equal(await telar.isVisible(),false);
+  await p.getByRole('button',{name:'All',exact:true}).click();
+  await telar.locator('summary').click();
+  const story=await telar.innerText();
+  assert.match(story,/models its own rules/);
+  assert.match(story,/design phase/);
+  assert.match(story,/no code yet/);
+  await p.getByRole('button',{name:'Read in Spanish',exact:true}).click();
+  await p.waitForFunction(()=>document.documentElement.lang==='es');
+  assert.match(await telar.locator('.project-role').innerText(),/Creador · Código abierto · 2026/);
+  assert.match(await telar.innerText(),/fase de diseño/);
+  assert.match(await telar.locator('a[href="https://github.com/diorrego/telar"]').innerText(),/Explorar Telar/);
+  await context.close();
+  const noScript=await page({javaScriptEnabled:false});
+  assert.equal(await noScript.p.locator('#telar').isVisible(),true);
+  await noScript.context.close();
+ });
+
+ test('public Markdown companions list Telar with its repository link',async()=>{
+  const {p,context}=await page();
+  const overview=await (await p.request.get(url+'/llms.txt')).text();
+  assert.match(overview,/- \[Telar\]\(https:\/\/github.com\/diorrego\/telar\): .+/);
+  const profile=await (await p.request.get(url+'/profile.md')).text();
+  assert.match(profile,/\[Telar\]\(https:\/\/github.com\/diorrego\/telar\)/);
   await context.close();
  });

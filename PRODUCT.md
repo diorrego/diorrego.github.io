@@ -28,6 +28,8 @@ Public project stories, capabilities, timeline, education and direct contact. Lo
 
 OnPuck: Diego is cofounder and engineer since 2026, with Paula Riquelme, as stated on the public site https://www.onpuck.com/. woku is OnPuck's lab, not a customer. The evidence workflow was applied in woku with human-led interviews and shipped changes; automated interviews and a self-serve platform are not available. The simulator is a research prototype: one blind prediction of a live A/B test passed and held in 4 of 5 reruns, and another missed. Do not claim OnPuck customers, logos, testimonials, pricing or accuracy beyond those published results.
 
+Telar: Diego created the open repository https://github.com/diorrego/telar in November 2026 and is its only contributor. It is a method and open framework for agent-assisted software workshops, in its design phase with no framework code yet; the only code is its own merge code-review check. Do not claim adopters, installations in production or results.
+
 ## Brand Commitments
 
 Diego Orrego. The user pinned a terminal-like interface inside continuous space across the entire website: dark surfaces, stars, planets, black holes and abstract pixels. White/light section backgrounds, green accents and lime blocks were explicitly rejected. The hero must recreate the supplied black-hole reference entirely with procedural code, cover two thirds of desktop hero width, contain no orbital project labels, and have no visible pause control. Motion still honors system preferences. Technical implementation, comments, tests and commits are English. Visitor-facing copy is bilingual with English primary.

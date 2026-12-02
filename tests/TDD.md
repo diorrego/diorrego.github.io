@@ -127,3 +127,35 @@ The user asked to include OnPuck in the portfolio. Facts come only from the publ
 Tests were written first. They require OnPuck as a featured product directly after woku, its public role and canonical link, product filtering, an honest story that keeps the miss and claims no customers, Spanish localization, no-JS access, the 2026 journey and About mentions, the meta description, and OnPuck entries in llms.txt and profile.md. Existing counts moved from 9 to 10 projects and from 3 to 4 featured rows. The local `red-onpuck.log` (ignored) reports 28 passing and 9 failing tests.
 
 After implementation, all 37 tests pass (`green-onpuck.log`, ignored) and the build emits 21 allowlisted files. Desktop 1440px, Spanish 390px and English 320px captures show the new row matching the incumbent featured pattern with no horizontal overflow. No new styles, assets or social previews were needed.
+
+## Telar project RED to GREEN
+
+The user asked to place Telar in Projects, directly below OnPuck. Facts come only from the public repository https://github.com/diorrego/telar: a method and open framework with which an agent-assisted software workshop models its own rules, Apache 2.0, created in November 2026 with Diego as its only contributor, in its design phase with no framework code yet.
+
+Tests were written first. They require Telar as the featured row directly after OnPuck, the tool filter, its role and repository link, an honest story that states the design phase and missing code, Spanish localization, no-JS access, and entries in llms.txt and profile.md. Existing counts moved from 10 to 11 projects, 3 to 4 tools and 4 to 5 featured rows. The first run reported 30 passing and 9 failing tests.
+
+After implementation, all 39 tests pass and the build emits 21 allowlisted files. Desktop 1440px, Spanish 390px and English 320px captures show the new row matching the incumbent featured pattern with no horizontal overflow. No new styles, assets or social previews were needed.
+
+## Pixel black hole on first paint RED to GREEN
+
+The user reported that, on load, the hero first showed smooth concentric rings before the pixel-art disk. The rings are the no-JS SVG fallback, painted until `main.js` had fetched the locale catalog and only then started the renderer.
+
+A test was written first. It holds `js/black-hole.js` and `locales/en.json`, requires that the rings are not painted while scripts load, and that the pixel disk is ready while the copy catalog is still pending. The SVG must keep its accessible name. The first run reported 39 passing and 1 failing test ("smooth rings painted while scripts load").
+
+The fix hides the rings with opacity under `@media (scripting: enabled)` until a renderer is chosen, starts the renderer before awaiting the locale, and marks the SVG renderer when neither WebGL nor 2D canvas is available. No-JS visitors still see the rings. Reverting only the `main.js` reorder makes the new test time out. All 40 tests pass and the build emits 21 allowlisted files. Desktop 1440px and mobile 390px captures with a delayed catalog show the pixel disk and no rings.
+
+## Stable hero card while scripts load RED to GREEN
+
+The user reported that the hero card grows and jumps right after loading. The terminal row was removed with `hidden` until `terminal.js` ran, the vertically centered card then grew and moved up, and the CTA swapped from the stale HTML text "Explore my projects" to the catalog's "Open projects". On mobile the full navigation also collapsed behind the menu button only once `.js` was set.
+
+A test was written first. It holds `js/black-hole.js`, which blocks the module graph, and at 1440px and 390px requires the card's top, height and CTA text to be identical before and after scripts run, with the terminal input not usable until its script is ready. The first run failed at 1440px (height 355 to 498, top 232 to 160, CTA text changed). After reserving the terminal row it still failed at 390px (top 185 to 107) because of the header collapse.
+
+The fix reserves the terminal row with `visibility: hidden` and collapses the mobile menu from first paint, both under `@media (scripting: enabled)`, and aligns the HTML CTA with the English catalog, the only HTML text that differed. Without JavaScript the navigation stays visible and the terminal stays removed. All 41 tests pass and the build emits 21 allowlisted files. A 390px loading versus loaded capture shows the same card geometry.
+
+## Usable header and art when scripts never run RED to GREEN
+
+Review found that the loading reservations above were keyed to `@media (scripting: enabled)`, which stays true when an extension blocks scripts by policy or a module fails to load. At 390px the navigation stayed `display: none`, the menu trigger stayed invisible, the hero art stayed transparent and the terminal row stayed an empty gap.
+
+A test was written first. At 390px it requires visible navigation links, the painted SVG art and a removed terminal row with JavaScript disabled, with a `script-src 'none'` policy, and after `js/black-hole.js` fails to load. The first run reported 41 passing and 1 failing test ("navigation hidden: scripts blocked by policy").
+
+The fix moves the reservations behind a `js-loading` class that a one-line inline script sets, so they apply only when scripts really run, and releases it after 4 seconds if `main.js` never finishes. Removing only the timer makes the module-failure case fail. The two loading tests now assert their own page errors, and `main.js` requests the copy catalog before painting the art. All 42 tests pass and the build emits 21 allowlisted files.

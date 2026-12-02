@@ -10,6 +10,8 @@ I lead technology at [woku](https://woku.app/) as founder and CTO of its current
 
 In 2026 I cofounded [OnPuck](https://www.onpuck.com/) with Paula Riquelme, where I research and build the models behind it. OnPuck turns user stories into specs checked against code, analytics and logs, for coding agents to build. woku is its lab: we applied the workflow there with human-led interviews and shipped the resulting changes. A separate research prototype tests specs on simulated users; one blind prediction of a live A/B test passed and held in 4 of 5 reruns, and another missed.
 
+I also created [Telar](https://github.com/diorrego/telar), an open method and framework with which an agent-assisted software workshop models its own rules: written down, enforced at the lowest layer that can enforce them, and measured. It is in its design phase; the framework has no code yet.
+
 Selected projects include [Wondeya](https://wondeya.com/), [Muveya](https://muveya.com/), [Veily](https://veily.dev/) and conversational business intelligence at [Inpla](https://inpla.ai/). My cofounder role at Inpla ended in January 2026. The portfolio also covers mkt-cli, Toolgate, Torvi and stow. I was COO and cofounder of stow and participated in BUILD 3 at Start-Up Chile.
 
 ## Applied research and statistical foundations

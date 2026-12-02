@@ -18,6 +18,10 @@ The website is English-first, with Spanish available through its language contro
 - [Wondeya](https://wondeya.com/): Product experiences and experimentation.
 - [Muveya](https://muveya.com/): Product exploration.
 
+## Open source
+
+- [Telar](https://github.com/diorrego/telar): A method and open framework with which an agent-assisted software workshop models its own rules; created by Diego in 2026, in its design phase with no framework code yet.
+
 ## Research
 
 - [Workplace wellbeing research, Universidad de Concepción, 2018](https://repositorio.udec.cl/server/api/core/bitstreams/44fc5fab-5b09-49b1-b5a6-4e13c93eaa0d/content): Original Spanish PDF; SEM models of PERMA components and emotional exhaustion, with 174 respondents.

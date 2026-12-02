@@ -3,7 +3,10 @@ import { initializeTerminal } from './terminal.js';
 import { createSpaceBackground } from './space-background.js';
 import { initializeBlackHole } from './black-hole.js';
 
-await initializeLocale();
+// Request the copy catalog first, then paint the pixel art while it is in flight.
+const localeReady = initializeLocale();
+const blackHoleReady = initializeBlackHole();
+await localeReady;
 
 'use strict';
 
@@ -76,7 +79,7 @@ initializeTerminal(t);
 const space = createSpaceBackground();
 const universe = document.querySelector('#universe');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const blackHole = await initializeBlackHole();
+const blackHole = await blackHoleReady;
 let inView = true;
 let frame = 0;
 let previous = 0;
