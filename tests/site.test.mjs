@@ -278,6 +278,25 @@ async function page(options={},path='/'){const context=await browser.newContext(
   await p.waitForFunction(()=>document.documentElement.classList.contains('js'));
   await context.close();
  });
+ test('the hero card keeps its size, position and words when scripts finish loading',async()=>{
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+   const context=await browser.newContext({viewport,reducedMotion:'reduce'});context.setDefaultTimeout(5000);
+   const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+   let release;const held=new Promise(r=>release=r);
+   await p.route('**/js/black-hole.js',async route=>{await held;await route.continue();});
+   await p.goto(url+'/',{waitUntil:'commit'});
+   await p.waitForFunction(()=>document.querySelector('.hero-links')&&getComputedStyle(document.querySelector('#universe')).position!=='static');
+   await p.evaluate(()=>document.fonts.ready);
+   const card=()=>p.locator('.hero-copy').evaluate(el=>{const box=el.getBoundingClientRect();return {top:Math.round(box.top),height:Math.round(box.height),cta:el.querySelector('.button').innerText};});
+   const loading=await card();
+   assert.equal(await p.locator('#terminal-command').isVisible(),false,'terminal input usable before its script');
+   release();
+   await p.waitForFunction(()=>document.documentElement.classList.contains('js'));
+   assert.deepEqual(await card(),loading,`hero card moved at ${viewport.width}px`);
+   assert.equal(await p.locator('#terminal-command').isVisible(),true);
+   await context.close();
+  }
+ });
 
  test('black-hole rendering is generated in code without loading the reference bitmap',async()=>{
   const {p,context}=await page();const requests=[];
