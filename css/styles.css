@@ -365,6 +365,8 @@ details[open] > summary svg { transform: rotate(45deg); }
 #black-hole-fallback, #space-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 #black-hole-fallback { display: block; z-index: -1; }
 .black-hole-scene.has-canvas #black-hole-fallback { opacity: 0; }
+/* The smooth rings are the no-JS art; with scripting, wait for the pixel renderer instead. */
+@media (scripting: enabled) { .black-hole-scene:not([data-renderer]) #black-hole-fallback { opacity: 0; } }
 @media (max-width: 760px) {
   .hero { display: flex; gap: 38px; }
   .terminal-body { padding: 25px 18px 17px; }

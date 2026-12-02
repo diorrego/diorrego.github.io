@@ -135,3 +135,11 @@ The user asked to place Telar in Projects, directly below OnPuck. Facts come onl
 Tests were written first. They require Telar as the featured row directly after OnPuck, the tool filter, its role and repository link, an honest story that states the design phase and missing code, Spanish localization, no-JS access, and entries in llms.txt and profile.md. Existing counts moved from 10 to 11 projects, 3 to 4 tools and 4 to 5 featured rows. The first run reported 30 passing and 9 failing tests.
 
 After implementation, all 39 tests pass and the build emits 21 allowlisted files. Desktop 1440px, Spanish 390px and English 320px captures show the new row matching the incumbent featured pattern with no horizontal overflow. No new styles, assets or social previews were needed.
+
+## Pixel black hole on first paint RED to GREEN
+
+The user reported that, on load, the hero first showed smooth concentric rings before the pixel-art disk. The rings are the no-JS SVG fallback, painted until `main.js` had fetched the locale catalog and only then started the renderer.
+
+A test was written first. It holds `js/black-hole.js` and `locales/en.json`, requires that the rings are not painted while scripts load, and that the pixel disk is ready while the copy catalog is still pending. The SVG must keep its accessible name. The first run reported 39 passing and 1 failing test ("smooth rings painted while scripts load").
+
+The fix hides the rings with opacity under `@media (scripting: enabled)` until a renderer is chosen, starts the renderer before awaiting the locale, and marks the SVG renderer when neither WebGL nor 2D canvas is available. No-JS visitors still see the rings. Reverting only the `main.js` reorder makes the new test time out. All 40 tests pass and the build emits 21 allowlisted files. Desktop 1440px and mobile 390px captures with a delayed catalog show the pixel disk and no rings.
