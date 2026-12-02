@@ -137,6 +137,8 @@ code, pre { font-family: var(--mono); }
 .command-submit:hover { background: #131e30; }
 .terminal-hint { font-size: 10px; line-height: 1.8; color: var(--muted); margin-top: 12px; }
 .terminal-output { color: var(--amber); font-size: 11px; margin-top: 10px; line-height: 1.8; min-height: 20px; }
+/* Reserve the terminal while its script loads so the hero card does not grow; no-JS keeps it removed. */
+@media (scripting: enabled) { .terminal-interaction[hidden] { display: block !important; visibility: hidden; } .terminal-form[hidden] { display: flex !important; } }
 .universe { position: relative; height: 470px; min-width: 0; align-self: center; isolation: isolate; }
 .universe canvas, .space-fallback { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .universe canvas { image-rendering: pixelated; opacity: 0; }
@@ -271,6 +273,11 @@ details[open] > summary svg { transform: rotate(45deg); }
   .js .site-header.menu-open nav { display: flex; }
   .language-switch { margin-left: auto; }
   .js .site-header nav .language-switch { margin: 8px 0 0; align-self: flex-start; }
+  /* Collapse the menu from first paint so the header does not shrink when scripts load. */
+  @media (scripting: enabled) {
+    html:not(.js) .site-header nav { display: none; }
+    .menu-toggle[hidden] { display: flex !important; visibility: hidden; margin-left: auto; }
+  }
   .hero { display: flex; flex-direction: column; gap: 0; padding-top: 35px; }
   .hero-copy { width: 100%; }
   .terminal-titlebar { padding: 9px 18px; font-size: 9px; }

@@ -143,3 +143,11 @@ The user reported that, on load, the hero first showed smooth concentric rings b
 A test was written first. It holds `js/black-hole.js` and `locales/en.json`, requires that the rings are not painted while scripts load, and that the pixel disk is ready while the copy catalog is still pending. The SVG must keep its accessible name. The first run reported 39 passing and 1 failing test ("smooth rings painted while scripts load").
 
 The fix hides the rings with opacity under `@media (scripting: enabled)` until a renderer is chosen, starts the renderer before awaiting the locale, and marks the SVG renderer when neither WebGL nor 2D canvas is available. No-JS visitors still see the rings. Reverting only the `main.js` reorder makes the new test time out. All 40 tests pass and the build emits 21 allowlisted files. Desktop 1440px and mobile 390px captures with a delayed catalog show the pixel disk and no rings.
+
+## Stable hero card while scripts load RED to GREEN
+
+The user reported that the hero card grows and jumps right after loading. The terminal row was removed with `hidden` until `terminal.js` ran, the vertically centered card then grew and moved up, and the CTA swapped from the stale HTML text "Explore my projects" to the catalog's "Open projects". On mobile the full navigation also collapsed behind the menu button only once `.js` was set.
+
+A test was written first. It holds `js/black-hole.js`, which blocks the module graph, and at 1440px and 390px requires the card's top, height and CTA text to be identical before and after scripts run, with the terminal input not usable until its script is ready. The first run failed at 1440px (height 355 to 498, top 232 to 160, CTA text changed). After reserving the terminal row it still failed at 390px (top 185 to 107) because of the header collapse.
+
+The fix reserves the terminal row with `visibility: hidden` and collapses the mobile menu from first paint, both under `@media (scripting: enabled)`, and aligns the HTML CTA with the English catalog, the only HTML text that differed. Without JavaScript the navigation stays visible and the terminal stays removed. All 41 tests pass and the build emits 21 allowlisted files. A 390px loading versus loaded capture shows the same card geometry.
