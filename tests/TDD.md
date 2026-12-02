@@ -127,3 +127,11 @@ The user asked to include OnPuck in the portfolio. Facts come only from the publ
 Tests were written first. They require OnPuck as a featured product directly after woku, its public role and canonical link, product filtering, an honest story that keeps the miss and claims no customers, Spanish localization, no-JS access, the 2026 journey and About mentions, the meta description, and OnPuck entries in llms.txt and profile.md. Existing counts moved from 9 to 10 projects and from 3 to 4 featured rows. The local `red-onpuck.log` (ignored) reports 28 passing and 9 failing tests.
 
 After implementation, all 37 tests pass (`green-onpuck.log`, ignored) and the build emits 21 allowlisted files. Desktop 1440px, Spanish 390px and English 320px captures show the new row matching the incumbent featured pattern with no horizontal overflow. No new styles, assets or social previews were needed.
+
+## Telar project RED to GREEN
+
+The user asked to place Telar in Projects, directly below OnPuck. Facts come only from the public repository https://github.com/diorrego/telar: a method and open framework with which an agent-assisted software workshop models its own rules, Apache 2.0, created in November 2026 with Diego as its only contributor, in its design phase with no framework code yet.
+
+Tests were written first. They require Telar as the featured row directly after OnPuck, the tool filter, its role and repository link, an honest story that states the design phase and missing code, Spanish localization, no-JS access, and entries in llms.txt and profile.md. Existing counts moved from 10 to 11 projects, 3 to 4 tools and 4 to 5 featured rows. The first run reported 30 passing and 9 failing tests.
+
+After implementation, all 39 tests pass and the build emits 21 allowlisted files. Desktop 1440px, Spanish 390px and English 320px captures show the new row matching the incumbent featured pattern with no horizontal overflow. No new styles, assets or social previews were needed.

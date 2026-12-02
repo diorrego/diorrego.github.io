@@ -18,6 +18,7 @@ I stay close to the problem and the people who live it. Research, product discov
 | --- | --- |
 | [woku](https://woku.app/) | Customer experience, following a pivot from employee recognition. Founder and CTO of the current stage since September 2023. |
 | [OnPuck](https://www.onpuck.com/) | User stories turned into specs checked against code, analytics and logs. Cofounder and engineer since 2026; woku is its lab. |
+| [Telar](https://github.com/diorrego/telar) | Open method and framework for agent-assisted software workshops that model their own rules. Design phase, no framework code yet. |
 | [Veily](https://veily.dev/) | Privacy in AI workflows. |
 | [Inpla](https://inpla.ai/) | Conversational business intelligence. My cofounder role ended in January 2026. |
 | [Wondeya](https://wondeya.com/) | Product experiences and experimentation. |
