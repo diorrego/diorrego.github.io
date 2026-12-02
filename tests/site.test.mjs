@@ -261,7 +261,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
  test('with JavaScript the first art visitors see is the pixel disk, never the smooth ring fallback',async()=>{
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});context.setDefaultTimeout(5000);
-  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+  const p=await context.newPage();const pageErrors=[];p.on('pageerror',e=>pageErrors.push(e.message));
   let releaseArt,releaseCopy;const art=new Promise(r=>releaseArt=r),copy=new Promise(r=>releaseCopy=r);
   await p.route('**/js/black-hole.js',async route=>{await art;await route.continue();});
   await p.route('**/locales/en.json',async route=>{await copy;await route.continue();});
@@ -276,12 +276,13 @@ async function page(options={},path='/'){const context=await browser.newContext(
   assert.equal(await ringsPainted(),false);
   releaseCopy();
   await p.waitForFunction(()=>document.documentElement.classList.contains('js'));
+  assert.deepEqual(pageErrors,[]);
   await context.close();
  });
  test('the hero card keeps its size, position and words when scripts finish loading',async()=>{
   for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    const context=await browser.newContext({viewport,reducedMotion:'reduce'});context.setDefaultTimeout(5000);
-   const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+   const p=await context.newPage();const pageErrors=[];p.on('pageerror',e=>pageErrors.push(e.message));
    let release;const held=new Promise(r=>release=r);
    await p.route('**/js/black-hole.js',async route=>{await held;await route.continue();});
    await p.goto(url+'/',{waitUntil:'commit'});
@@ -294,8 +295,29 @@ async function page(options={},path='/'){const context=await browser.newContext(
    await p.waitForFunction(()=>document.documentElement.classList.contains('js'));
    assert.deepEqual(await card(),loading,`hero card moved at ${viewport.width}px`);
    assert.equal(await p.locator('#terminal-command').isVisible(),true);
+   assert.deepEqual(pageErrors,[]);
    await context.close();
   }
+ });
+ test('mobile navigation and hero art stay usable whenever scripts do not run',async()=>{
+  const usable=async(p,label)=>{
+   assert.equal(await p.locator('#navigation').getByRole('link',{name:'Projects',exact:true}).isVisible(),true,`navigation hidden: ${label}`);
+   assert.equal(await p.locator('#black-hole-fallback').evaluate(svg=>getComputedStyle(svg).opacity),'1',`art hidden: ${label}`);
+   assert.equal(await p.locator('.terminal-interaction').evaluate(row=>getComputedStyle(row).display),'none',`empty terminal row: ${label}`);
+  };
+  const disabled=await page({viewport:{width:390,height:844},javaScriptEnabled:false});
+  await usable(disabled.p,'JavaScript disabled');
+  const blocked=await page({viewport:{width:390,height:844}});
+  // Extensions such as NoScript block scripts with a policy while the scripting media feature stays enabled.
+  await blocked.p.route(url+'/',async route=>{const response=await route.fetch();await route.fulfill({response,headers:{...response.headers(),'content-security-policy':"script-src 'none'"}});});
+  await blocked.p.reload();
+  await usable(blocked.p,'scripts blocked by policy');
+  const failed=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});failed.setDefaultTimeout(5000);
+  const p=await failed.newPage();await p.clock.install();
+  await p.route('**/js/black-hole.js',route=>route.abort());
+  await p.goto(url+'/');
+  await p.clock.runFor(5000);
+  await usable(p,'module failed to load');
  });
 
  test('black-hole rendering is generated in code without loading the reference bitmap',async()=>{
