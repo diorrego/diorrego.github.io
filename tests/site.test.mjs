@@ -259,6 +259,25 @@ async function page(options={},path='/'){const context=await browser.newContext(
   assert.equal(await p.locator('[data-project]:visible').count(),11);
   await context.close();
  });
+ test('with JavaScript the first art visitors see is the pixel disk, never the smooth ring fallback',async()=>{
+  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});context.setDefaultTimeout(5000);
+  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+  let releaseArt,releaseCopy;const art=new Promise(r=>releaseArt=r),copy=new Promise(r=>releaseCopy=r);
+  await p.route('**/js/black-hole.js',async route=>{await art;await route.continue();});
+  await p.route('**/locales/en.json',async route=>{await copy;await route.continue();});
+  await p.goto(url+'/',{waitUntil:'commit'});
+  await p.waitForFunction(()=>document.querySelector('#black-hole-fallback')&&getComputedStyle(document.querySelector('#universe')).position!=='static');
+  // Opacity keeps the SVG as the art's accessible name while it is not painted.
+  const ringsPainted=()=>p.locator('#black-hole-fallback').evaluate(svg=>getComputedStyle(svg).visibility!=='hidden'&&getComputedStyle(svg).opacity!=='0');
+  assert.equal(await ringsPainted(),false,'smooth rings painted while scripts load');
+  assert.equal(await p.getByRole('img',{name:'Black hole with a glowing accretion disk'}).count(),1);
+  releaseArt();
+  await p.waitForFunction(()=>document.querySelector('#universe').dataset.artReady==='true');
+  assert.equal(await ringsPainted(),false);
+  releaseCopy();
+  await p.waitForFunction(()=>document.documentElement.classList.contains('js'));
+  await context.close();
+ });
 
  test('black-hole rendering is generated in code without loading the reference bitmap',async()=>{
   const {p,context}=await page();const requests=[];
