@@ -55,10 +55,10 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
  test('project filters and Inpla detail preserve verified dates',async()=>{
   const {p,context}=await page();
-  assert.equal(await p.locator('[data-project]').count(),10);
+  assert.equal(await p.locator('[data-project]').count(),11);
   await p.getByRole('button',{name:'Tools',exact:true}).click();
-  assert.equal(await p.locator('[data-project]:visible').count(),3);
-  assert.match(await p.locator('#filter-status').innerText(),/3/);
+  assert.equal(await p.locator('[data-project]:visible').count(),4);
+  assert.match(await p.locator('#filter-status').innerText(),/4/);
   await p.getByRole('button',{name:'All',exact:true}).click();
   await p.locator('#inpla summary').click();assert.match(await p.locator('#inpla').innerText(),/January 2026/);
   assert.equal(await p.locator('#inpla details').getAttribute('open'),'');
@@ -93,7 +93,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
  test('content works without JavaScript and does not depend on canvas',async()=>{
   const {p,context}=await page({javaScriptEnabled:false});
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   await p.locator('#inpla summary').click();assert.match(await p.locator('#inpla').innerText(),/January 2026/);
   assert.equal(await p.locator('#contact').isVisible(),true);
   assert.equal(await p.getByRole('button',{name:'Pause animations'}).count(),0);
@@ -121,7 +121,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   assert.equal(new URL(p.url()).pathname,'/');
   await p.waitForFunction(()=>document.documentElement.lang==='es');
   assert.equal(await p.locator('html').getAttribute('lang'),'es');
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   assert.match(await p.locator('h1').innerText(),/Diego Orrego/);
   await p.getByRole('button',{name:'Leer en inglés',exact:true}).click();
   await p.waitForFunction(()=>document.documentElement.lang==='en');
@@ -136,7 +136,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   assert.equal(await p.getByRole('button',{name:'Cerrar menú'}).getAttribute('aria-expanded'),'true');
   await p.getByRole('button',{name:'Cerrar menú'}).click();
   await p.getByRole('button',{name:'Herramientas',exact:true}).click();
-  assert.match(await p.locator('#filter-status').innerText(),/3 proyectos/);
+  assert.match(await p.locator('#filter-status').innerText(),/4 proyectos/);
   await p.getByRole('button',{name:'Todos',exact:true}).click();
   await p.locator('#inpla summary').click();
   assert.match(await p.locator('#inpla').innerText(),/enero de 2026/);
@@ -151,7 +151,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const {p,context}=await page({javaScriptEnabled:false});await p.goto(url+'/es/');
   assert.equal(await p.locator('html').getAttribute('lang'),'en');
   assert.match(await p.locator('h1').innerText(),/Diego Orrego/);
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   await context.close();
  });
  test('locale catalogs have matching keys and preserve code in English',async()=>{
@@ -179,7 +179,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
    const heading=element.querySelector('h3');const metadata=element.querySelector('.project-role');
    return Boolean(heading.compareDocumentPosition(metadata)&Node.DOCUMENT_POSITION_FOLLOWING);
   }));
-  assert.deepEqual(order,[true,true,true,true]);await context.close();
+  assert.deepEqual(order,[true,true,true,true,true]);await context.close();
  });
  test('a failed Spanish catalog preserves English content and explains recovery',async()=>{
   const {p,context}=await page();
@@ -256,7 +256,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const {p,context}=await page({javaScriptEnabled:false});
   assert.equal(await p.locator('#black-hole-fallback').isVisible(),true);
   assert.equal(await p.locator('#universe').getAttribute('data-motion'),'static');
-  assert.equal(await p.locator('[data-project]:visible').count(),10);
+  assert.equal(await p.locator('[data-project]:visible').count(),11);
   await context.close();
  });
 
@@ -499,5 +499,44 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const profile=await (await p.request.get(url+'/profile.md')).text();
   assert.match(profile,/\[OnPuck\]\(https:\/\/www.onpuck.com\/\)/);
   assert.match(profile,/2026:.*OnPuck/);
+  await context.close();
+ });
+
+ test('Telar is a featured open framework directly after OnPuck with its honest status and repository link',async()=>{
+  const {p,context}=await page();
+  const featured=await p.locator('.featured-projects > [data-project]').evaluateAll(elements=>elements.map(element=>element.id));
+  assert.deepEqual(featured.slice(0,3),['woku','onpuck','telar']);
+  const telar=p.locator('#telar');
+  assert.equal(await telar.getAttribute('data-kind'),'tool');
+  assert.equal(await telar.getByRole('heading',{level:3}).innerText(),'Telar');
+  assert.match(await telar.locator('.project-role').innerText(),/Creator · Open source · 2026/);
+  assert.equal(await telar.locator('a[href="https://github.com/diorrego/telar"]').count(),1);
+  await p.getByRole('button',{name:'Tools',exact:true}).click();
+  assert.equal(await telar.isVisible(),true);
+  await p.getByRole('button',{name:'Products',exact:true}).click();
+  assert.equal(await telar.isVisible(),false);
+  await p.getByRole('button',{name:'All',exact:true}).click();
+  await telar.locator('summary').click();
+  const story=await telar.innerText();
+  assert.match(story,/models its own rules/);
+  assert.match(story,/design phase/);
+  assert.match(story,/no code yet/);
+  await p.getByRole('button',{name:'Read in Spanish',exact:true}).click();
+  await p.waitForFunction(()=>document.documentElement.lang==='es');
+  assert.match(await telar.locator('.project-role').innerText(),/Creador · Código abierto · 2026/);
+  assert.match(await telar.innerText(),/fase de diseño/);
+  assert.match(await telar.locator('a[href="https://github.com/diorrego/telar"]').innerText(),/Explorar Telar/);
+  await context.close();
+  const noScript=await page({javaScriptEnabled:false});
+  assert.equal(await noScript.p.locator('#telar').isVisible(),true);
+  await noScript.context.close();
+ });
+
+ test('public Markdown companions list Telar with its repository link',async()=>{
+  const {p,context}=await page();
+  const overview=await (await p.request.get(url+'/llms.txt')).text();
+  assert.match(overview,/- \[Telar\]\(https:\/\/github.com\/diorrego\/telar\): .+/);
+  const profile=await (await p.request.get(url+'/profile.md')).text();
+  assert.match(profile,/\[Telar\]\(https:\/\/github.com\/diorrego\/telar\)/);
   await context.close();
  });
