@@ -3,9 +3,10 @@ import { initializeTerminal } from './terminal.js';
 import { createSpaceBackground } from './space-background.js';
 import { initializeBlackHole } from './black-hole.js';
 
-// Paint the pixel art before waiting on the copy catalog.
+// Request the copy catalog first, then paint the pixel art while it is in flight.
+const localeReady = initializeLocale();
 const blackHoleReady = initializeBlackHole();
-await initializeLocale();
+await localeReady;
 
 'use strict';
 

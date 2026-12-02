@@ -36,6 +36,8 @@
   <link rel="preload" as="font" type="font/ttf" href="assets/fonts/jetbrains-mono-700.ttf" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <script type="module" src="js/main.js"></script>
+  <!-- Loading layout applies only when scripts really run, and is released if they never finish. -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(()=>document.documentElement.classList.remove('js-loading'),4000);</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://diorrego.github.io/","name":"Diego Orrego","mainEntity":{"@type":"Person","@id":"https://diorrego.github.io/#person","name":"Diego Orrego Brito","jobTitle":"Founder, CTO and product builder","url":"https://diorrego.github.io/","sameAs":["https://github.com/diorrego","https://www.linkedin.com/in/diorrego/","https://x.com/diorrego"],"knowsAbout":["Product development","Entrepreneurship","Structural Equation Modeling","Organizational wellbeing","Software engineering"],"subjectOf":{"@type":"CreativeWork","name":"Análisis del bienestar de los colaboradores de una clínica dental","url":"https://repositorio.udec.cl/server/api/core/bitstreams/44fc5fab-5b09-49b1-b5a6-4e13c93eaa0d/content","inLanguage":"es","keywords":["SEM","PERMA","Workplace wellbeing","Emotional exhaustion"]}}}</script>
 </head>
 <body>
