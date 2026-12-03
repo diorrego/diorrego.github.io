@@ -352,6 +352,55 @@ async function page(options={},path='/'){const context=await browser.newContext(
   await context.close();
  });
 
+ // Compares the painted page with and without the jet layer, measured around the black-hole centre.
+ async function jetFootprint(p){
+  const shot=async()=>(await p.screenshot()).toString('base64');
+  const jet=p.locator('#universe .light-jet');
+  const withJet=await shot();
+  await jet.evaluate(element=>{element.style.visibility='hidden';});
+  const withoutJet=await shot();
+  await jet.evaluate(element=>{element.style.visibility='';});
+  return p.evaluate(async([a,b])=>{
+   const read=async source=>{const image=new Image();image.src='data:image/png;base64,'+source;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const context=canvas.getContext('2d');context.drawImage(image,0,0);return context.getImageData(0,0,canvas.width,canvas.height);};
+   const [on,off]=await Promise.all([read(a),read(b)]);
+   const art=document.querySelector('#universe').getBoundingClientRect(),card=document.querySelector('.hero-copy').getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();
+   const cx=art.x+art.width/2,cy=art.y+art.height/2,result={edge:0,shadow:0,core:0,card:0,header:0,peak:0};
+   for(let y=0;y<on.height;y++)for(let x=0;x<on.width;x++){
+    const i=(y*on.width+x)*4,d=Math.max(Math.abs(on.data[i]-off.data[i]),Math.abs(on.data[i+1]-off.data[i+1]),Math.abs(on.data[i+2]-off.data[i+2]));
+    if(!d)continue;
+    const r=Math.hypot(x-cx,y-cy)/art.width;
+    result.peak=Math.max(result.peak,d);
+    if(x<2||y<2||x>=on.width-2||y>=on.height-2)result.edge=Math.max(result.edge,d);
+    if(r<.015)result.shadow=Math.max(result.shadow,d);else if(r<.08)result.core=Math.max(result.core,d);
+    if(x>=card.left&&x<card.right&&y>=card.top&&y<card.bottom)result.card=Math.max(result.card,d);
+    if(x>=header.left&&x<header.right&&y>=header.top&&y<header.bottom)result.header=Math.max(result.header,d);
+   }
+   return result;
+  },[withJet,withoutJet]);
+ }
+ test('a light jet converges into the black hole behind the copy and runs off the viewport',async()=>{
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+   const {p,context}=await page({viewport});
+   await p.waitForFunction(()=>document.querySelector('#universe').dataset.artReady==='true');
+   assert.equal(await p.locator('#universe .light-jet[aria-hidden="true"]').count(),1,'jet layer');
+   const jet=await jetFootprint(p);
+   assert.ok(jet.edge>0,`jet must leave the viewport at ${viewport.width}px`);
+   assert.ok(jet.core>24,`jet must reach the hole across the disk at ${viewport.width}px (${jet.core})`);
+   assert.equal(jet.shadow,0,`jet must vanish into the shadow at ${viewport.width}px`);
+   assert.ok(jet.card<=jet.peak/4,`jet must pass behind the hero copy at ${viewport.width}px (${jet.card}/${jet.peak})`);
+   // On desktop the upper cone crosses the navigation bar at the top of the page, under its links.
+   if(viewport.width>760)assert.ok(jet.header>24,`jet must cross the navbar at the top of the page (${jet.header})`);
+   const still=await canvasPixels(p.locator('.light-jet'));await p.waitForTimeout(400);
+   assert.equal(await canvasPixels(p.locator('.light-jet')),still,'reduced motion keeps the jet still');
+   await context.close();
+  }
+  const moving=await page({reducedMotion:'no-preference'});
+  await moving.p.waitForFunction(()=>document.querySelector('#universe').dataset.motion==='running');
+  const first=await canvasPixels(moving.p.locator('.light-jet'));await moving.p.waitForTimeout(600);
+  assert.notEqual(await canvasPixels(moving.p.locator('.light-jet')),first,'jet flows when motion is allowed');
+  await moving.context.close();
+ });
+
  test('research visibly establishes scientific foundations and the Happiness Director role',async()=>{
   const {p,context}=await page();
   await p.locator('header').getByRole('link',{name:'Research',exact:true}).click();
