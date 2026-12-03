@@ -178,6 +178,8 @@ Applied research belongs to the same transcript. Narrative is paired with a meth
 
 The black hole is the sole hero artwork, with no orbital project labels and no visible pause control, following the user's final choice. The primary WebGL renderer uses a fixed 624×432 canvas; a mathematical Canvas renderer and inline SVG provide fallbacks. All artwork is code-drawn; the appearance reference is private review material, not a public bitmap asset. Bounds and outer taper keep transparent margins around the primary artwork.
 
+A separate procedural WebGL light jet (`js/light-jet.js`) crosses the scene at 51 degrees as two cones meeting at the shadow. Each cone tapers to a needle point at the hole. It is a fixed 3120×224 strip at the disk's pixel density, reuses the disk's noise and ends at the disk's own horizon test. It paints above the disk and below every text block in `main`, which clips it sideways. At the top of the page the header is transparent, so the jet rises through the navbar under its links; once content scrolls under it, the header is solid again. It shares the disk's clock, pauses with it and stays still with reduced motion.
+
 The global field draws 220 seeded stars at half viewport resolution. It contains no distant planets. Elapsed-time requestAnimationFrame drawing is capped near 30fps and resumed gaps are clamped. Hidden tabs stop animation. The hero artwork stops updating when offscreen while the global field continues behind visible content. Reduced motion renders still scenes and disables CSS transitions and smooth scrolling. The final interface does not expose a manual motion control.
 
 ### Language and Progressive Enhancement
