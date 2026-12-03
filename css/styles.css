@@ -101,8 +101,9 @@ code, pre { font-family: var(--mono); }
   z-index: 5;
   transition: background-color .2s;
 }
-/* Nothing scrolls under the header at the top of the page, so the light jet shows through it, under the links. */
-.site-header.at-top { background-color: transparent; }
+/* Nothing scrolls under the header at the top of the page, so the light jet shows through it, under the links.
+   Desktop only: on phones the jet never reaches the navbar. */
+@media (min-width: 761px) { .site-header.at-top { background-color: transparent; } }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; text-decoration: none; letter-spacing: -.025em; }
 .wordmark svg { width: 19px; height: 19px; stroke: none; color: var(--blue); }
 .wordmark-dot { color: var(--blue); margin-left: -9px; }

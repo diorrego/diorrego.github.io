@@ -175,3 +175,11 @@ The user reviewed the CSS jet in the browser. It was cut at the navbar, and its 
 The test was updated first. On desktop it requires jet light inside the header box at the top of the page. Motion is now measured on the jet's canvas pixels, which must change when motion is allowed and stay identical with reduced motion. The first run failed ("jet must cross the navbar at the top of the page (0)").
 
 The jet is now a WebGL renderer in `js/light-jet.js`. It reuses the disk's noise and WebGL setup, which `black-hole.js` now exports, at the disk's pixel density. Its shader has a textured core, filamentary sheath, a bloom at the disk, inward-flowing knots and the disk's exact horizon test. `main` clips only sideways, and the header is transparent while the page is at the top. All 43 tests pass and the build emits 22 allowlisted files, including the new module. Desktop 1440px and mobile 390px captures, at the top and scrolled, show the jet through the navbar under the links, over the disk, into the shadow and off-screen.
+
+## Identical compositing in Safari RED to GREEN
+
+In production, the user reported that Safari on iPhone showed a dark box behind the black hole, and Safari on desktop and iPhone showed a flat, saturated jet. Chrome and Firefox looked right. Both WebGL contexts used `premultipliedAlpha: false`, and Safari composited their output as premultiplied anyway. Transparent disk pixels with dark colour painted a box, and the jet's translucent sheath was added at full strength. On iPhone, scrolled text also showed through the header, which only needs to be transparent where the jet reaches it.
+
+A test was written first. It requires both art contexts to be premultiplied, with no pixel whose colour exceeds its alpha, and a solid header on phones at the top of the page. The first run failed ("space-canvas context must be premultiplied", "mobile header stays solid").
+
+Both shaders now output premultiplied colour into premultiplied contexts, and the transparent header applies above 760px only. All 44 tests pass and the build emits 22 allowlisted files. Chrome captures at 1440px and 390px look unchanged. Safari itself was not available locally.
