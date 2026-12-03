@@ -378,6 +378,23 @@ async function page(options={},path='/'){const context=await browser.newContext(
    return result;
   },[withJet,withoutJet]);
  }
+ test('art canvases composite identically in every browser: premultiplied, with no colour outside alpha',async()=>{
+  const {p,context}=await page();
+  await p.waitForFunction(()=>document.querySelector('#universe').dataset.artReady==='true');
+  const canvases=await p.$$eval('#space-canvas, #universe .light-jet',elements=>elements.map(canvas=>{
+   const gl=canvas.getContext('webgl');
+   const pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   let leaks=0;for(let i=0;i<pixels.length;i+=4)if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>pixels[i+3])leaks++;
+   return {name:canvas.id||canvas.className,premultiplied:gl.getContextAttributes().premultipliedAlpha,leaks};
+  }));
+  assert.equal(canvases.length,2);
+  // Safari composites unpremultiplied WebGL output as premultiplied: transparent pixels then paint a box and the jet turns flat.
+  for(const canvas of canvases){
+   assert.equal(canvas.premultiplied,true,`${canvas.name} context must be premultiplied`);
+   assert.equal(canvas.leaks,0,`${canvas.name} has colour outside its alpha`);
+  }
+  await context.close();
+ });
  test('a light jet converges into the black hole behind the copy and runs off the viewport',async()=>{
   for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    const {p,context}=await page({viewport});
@@ -390,6 +407,8 @@ async function page(options={},path='/'){const context=await browser.newContext(
    assert.ok(jet.card<=jet.peak/4,`jet must pass behind the hero copy at ${viewport.width}px (${jet.card}/${jet.peak})`);
    // On desktop the upper cone crosses the navigation bar at the top of the page, under its links.
    if(viewport.width>760)assert.ok(jet.header>24,`jet must cross the navbar at the top of the page (${jet.header})`);
+   // Phones never show the jet in the navbar, and Safari can keep painting a stale transparent header while scrolling.
+   else assert.ok(await p.locator('.site-header').evaluate(header=>Number((getComputedStyle(header).backgroundColor.match(/[\d.]+/g)||[])[3]??1))>=.9,'mobile header stays solid');
    const still=await canvasPixels(p.locator('.light-jet'));await p.waitForTimeout(400);
    assert.equal(await canvasPixels(p.locator('.light-jet')),still,'reduced motion keeps the jet still');
    await context.close();

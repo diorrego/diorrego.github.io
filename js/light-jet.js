@@ -52,7 +52,8 @@ void main() {
 
   // Quantized bands keep the disk's small-pixel illustration character.
   heat = floor(heat*24.0)/24.0;
-  gl_FragColor = vec4(plasma(heat),clamp(heat*1.5,0.0,1.0));
+  float alpha = clamp(heat*1.5,0.0,1.0);
+  gl_FragColor = vec4(plasma(heat)*alpha,alpha);
 }`;
 
 export function initializeLightJet() {

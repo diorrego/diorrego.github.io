@@ -99,12 +99,13 @@ void main() {
   float shadow = 1.0-smoothstep(horizon*0.94,horizon,r);
   color = mix(color,vec3(0.002,0.003,0.006),shadow);
   alpha = max(alpha,shadow);
-  gl_FragColor = vec4(color,alpha);
+  // Premultiplied output: Safari composites WebGL as premultiplied even when told otherwise.
+  gl_FragColor = vec4(color*alpha,alpha);
 }`;
 
 export function createWebGLRenderer(canvas, onLost, source = fragmentSource, width = WIDTH, height = HEIGHT) {
   const gl = canvas.getContext('webgl', {
-    alpha: true, premultipliedAlpha: false, antialias: false,
+    alpha: true, premultipliedAlpha: true, antialias: false,
     depth: false, stencil: false, preserveDrawingBuffer: true,
   });
   if (!gl) return null;
