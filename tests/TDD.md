@@ -159,3 +159,19 @@ Review found that the loading reservations above were keyed to `@media (scriptin
 A test was written first. At 390px it requires visible navigation links, the painted SVG art and a removed terminal row with JavaScript disabled, with a `script-src 'none'` policy, and after `js/black-hole.js` fails to load. The first run reported 41 passing and 1 failing test ("navigation hidden: scripts blocked by policy").
 
 The fix moves the reservations behind a `js-loading` class that a one-line inline script sets, so they apply only when scripts really run, and releases it after 4 seconds if `main.js` never finishes. Removing only the timer makes the module-failure case fail. The two loading tests now assert their own page errors, and `main.js` requests the copy catalog before painting the art. All 42 tests pass and the build emits 21 allowlisted files.
+
+## Light jet into the black hole RED to GREEN
+
+The user asked for a cone of light that falls into the black hole as its own animation, separate from the disk renderer. It must pass behind the text, sit in the background over the disk, meet the disk exactly at the hole and run off the viewport, following their low-fidelity mockup.
+
+A test was written first. At 1440px and 390px with reduced motion, it compares the painted page with and without the jet layer. It requires jet light on a viewport edge, light over the disk next to the hole, no change inside the shadow, and at most a quarter of the peak change inside the hero card. It also requires the jet to stay still with reduced motion and to flow when motion is allowed. The first run failed ("jet layer", 0 !== 1).
+
+The fix adds a decorative `.light-jet` with two CSS cones in the scene. They have the same origin as the disk, are angled 51 degrees as in the mockup, and are four art widths long so they always outrun the viewport. A mask ends them at the shadow edge and fades them as they leave. The scene no longer isolates its stacking, so the jet paints above the canvas but below every text block in `main`. `main` clips the overflow so it adds no scrolling. Two inward pulse trains animate `translate` only and pause unless the scene is `running`. All 43 tests pass and the build emits 21 allowlisted files. Desktop 1440px and mobile 390px captures, at the top of the page and scrolled, show the jet behind the card, over the disk, into the shadow and off-screen.
+
+## Realistic light jet across the navbar RED to GREEN
+
+The user reviewed the CSS jet in the browser. It was cut at the navbar, and its stepped bands looked like a railway track instead of matching the black hole's realism. The jet must cross the navbar's background under its letters.
+
+The test was updated first. On desktop it requires jet light inside the header box at the top of the page. Motion is now measured on the jet's canvas pixels, which must change when motion is allowed and stay identical with reduced motion. The first run failed ("jet must cross the navbar at the top of the page (0)").
+
+The jet is now a WebGL renderer in `js/light-jet.js`. It reuses the disk's noise and WebGL setup, which `black-hole.js` now exports, at the disk's pixel density. Its shader has a textured core, filamentary sheath, a bloom at the disk, inward-flowing knots and the disk's exact horizon test. `main` clips only sideways, and the header is transparent while the page is at the top. All 43 tests pass and the build emits 22 allowlisted files, including the new module. Desktop 1440px and mobile 390px captures, at the top and scrolled, show the jet through the navbar under the links, over the disk, into the shadow and off-screen.

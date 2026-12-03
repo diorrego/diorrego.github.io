@@ -10,7 +10,8 @@ void main() {
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
 
-const fragmentSource = `
+// Shared with the light jet so both layers grow from the same plasma texture.
+export const noiseSource = `
 precision highp float;
 uniform float time;
 uniform float motion;
@@ -40,7 +41,9 @@ float turbulence(vec2 p) {
     weight *= 0.49;
   }
   return total;
-}
+}`;
+
+const fragmentSource = `${noiseSource}
 vec3 thermal(float h) {
   vec3 c = vec3(0.025,0.018,0.055);
   c = mix(c,vec3(0.20,0.055,0.18),smoothstep(0.02,0.18,h));
@@ -99,7 +102,7 @@ void main() {
   gl_FragColor = vec4(color,alpha);
 }`;
 
-function createWebGLRenderer(canvas, onLost) {
+export function createWebGLRenderer(canvas, onLost, source = fragmentSource, width = WIDTH, height = HEIGHT) {
   const gl = canvas.getContext('webgl', {
     alpha: true, premultipliedAlpha: false, antialias: false,
     depth: false, stencil: false, preserveDrawingBuffer: true,
@@ -117,7 +120,7 @@ function createWebGLRenderer(canvas, onLost) {
   }
   const program = gl.createProgram();
   const vertex = compile(gl.VERTEX_SHADER, vertexSource);
-  const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
+  const fragment = compile(gl.FRAGMENT_SHADER, source);
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.linkProgram(program);
@@ -136,9 +139,9 @@ function createWebGLRenderer(canvas, onLost) {
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
   const timeUniform = gl.getUniformLocation(program, 'time');
   const motionUniform = gl.getUniformLocation(program, 'motion');
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
-  gl.viewport(0, 0, WIDTH, HEIGHT);
+  canvas.width = width;
+  canvas.height = height;
+  gl.viewport(0, 0, width, height);
   let active = true;
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();

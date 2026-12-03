@@ -13,6 +13,7 @@ assets/starfield.svg
 js/terminal.js
 js/space-background.js
 js/black-hole.js
+js/light-jet.js
 .nojekyll
 assets/og/og-en.jpg
 assets/og/og-es.jpg

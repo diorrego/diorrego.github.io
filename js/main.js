@@ -2,10 +2,12 @@ import { initializeLocale, t, locale } from './i18n.js';
 import { initializeTerminal } from './terminal.js';
 import { createSpaceBackground } from './space-background.js';
 import { initializeBlackHole } from './black-hole.js';
+import { initializeLightJet } from './light-jet.js';
 
 // Request the copy catalog first, then paint the pixel art while it is in flight.
 const localeReady = initializeLocale();
 const blackHoleReady = initializeBlackHole();
+const lightJet = initializeLightJet();
 await localeReady;
 
 'use strict';
@@ -17,6 +19,9 @@ const header = document.querySelector('.site-header');
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
 menuButton.hidden = false;
+const syncHeader = () => header.classList.toggle('at-top', scrollY < 1);
+addEventListener('scroll', syncHeader, { passive: true });
+syncHeader();
 
 function setMenu(open) {
   header.classList.toggle('menu-open', open);
@@ -89,7 +94,9 @@ let resizeTimer;
 
 function render() {
   space.render(spaceTime);
-  if (inView) blackHole.render(artTime, !reducedMotion.matches);
+  if (!inView) return;
+  blackHole.render(artTime, !reducedMotion.matches);
+  lightJet.render(artTime, !reducedMotion.matches);
 }
 function canAnimate() {
   return !reducedMotion.matches && !document.hidden;
