@@ -430,14 +430,19 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
   const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
   await p.clock.install();await p.goto(url);await p.clock.runFor(3000);
+  // Paused, time moves only when the test steps it; reading pixels cannot advance it.
+  await p.clock.pauseAt(await p.evaluate(()=>Date.now()+1000));
   assert.equal(await p.evaluate(()=>document.querySelector('#universe').dataset.motion),'running');
   const profiles=()=>p.evaluate(()=>{
    const read=canvas=>{const gl=canvas.getContext('webgl'),pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;};
    const at=(canvas,pixels,x,y)=>{const i=(Math.round(y)*canvas.width+Math.round(x))*4;return pixels[i]+pixels[i+1]+pixels[i+2]+pixels[i+3];};
    const highPass=values=>values.map((v,i)=>{let sum=0,n=0;for(let k=-5;k<=5;k++)if(i+k>=0&&i+k<values.length){sum+=values[i+k];n++;}return v-sum/n;});
+   // Band-pass for the disk: keeps the spiral arms and drops the fine grain, whose differential shear reads as outward travel.
+   const smooth=(values,w)=>values.map((v,i)=>{let sum=0,n=0;for(let k=-w;k<=w;k++)if(i+k>=0&&i+k<values.length){sum+=values[i+k];n++;}return sum/n;});
+   const arms=values=>{const fine=smooth(values,6),coarse=smooth(values,40);return fine.map((v,i)=>v-coarse[i]);};
    // Disk rays run from the outer halo toward the hole, at 24 angles around it.
    const disk=document.querySelector('#space-canvas'),diskPixels=read(disk),rays=[];
-   for(let n=0;n<24;n++){const a=n/24*Math.PI*2,values=[];for(let k=0;k<240;k++){const r=.6-k*.002,x=r*Math.cos(a),y=.51*r*Math.sin(a);values.push(at(disk,diskPixels,(Math.cos(.43)*x-Math.sin(.43)*y)/1.625*disk.width+disk.width/2,(Math.sin(.43)*x+Math.cos(.43)*y)/1.125*disk.height+disk.height/2));}rays.push(highPass(values));}
+   for(let n=0;n<24;n++){const a=n/24*Math.PI*2,values=[];for(let k=0;k<240;k++){const r=.6-k*.002,x=r*Math.cos(a),y=.51*r*Math.sin(a);values.push(at(disk,diskPixels,(Math.cos(.43)*x-Math.sin(.43)*y)/1.625*disk.width+disk.width/2,(Math.sin(.43)*x+Math.cos(.43)*y)/1.125*disk.height+disk.height/2));}rays.push(arms(values));}
    // Jet axes run from the hole, the brighter half of each cone, outward.
    const jets=[...document.querySelectorAll('#universe .light-jet')].map(canvas=>{const pixels=read(canvas),values=[];for(let x=0;x<canvas.width;x++){let sum=0;for(let y=-8;y<=8;y++)sum+=at(canvas,pixels,x,canvas.height/2+y);values.push(sum);}
     const half=values.length/2,sum=list=>list.reduce((a,b)=>a+b,0);
