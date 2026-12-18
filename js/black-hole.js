@@ -190,7 +190,7 @@ function createCanvasRenderer(original) {
       for (let i=0; i<geometry.length; i++) {
         const {r,a,envelope}=geometry[i];
         const orbital=t*(.16+.064/Math.max(r,.085));
-        const grain=.5+.22*Math.sin(Math.cos(a-orbital)*r*113+Math.sin(a-orbital)*r*77)+.13*Math.sin(r*147-a*17-orbital*13);
+        const grain=.5+.22*Math.sin(Math.cos(a-orbital)*r*113+Math.sin(a-orbital)*r*77)+.13*Math.sin(r*147-a*17+orbital*13);
         const ribbons=.5+.5*Math.sin(a*4+Math.log(Math.max(r,.06))*10.5+t*1.15+grain*5);
         let heat=envelope*(.43+grain*.91)*(.56+ribbons*.52)*1.98;
         heat*=Math.max(0,Math.min(1,(r-.080)/.028));
