@@ -32,7 +32,7 @@ before(async()=>{
 afterEach(async()=>{for(const context of browser?.contexts()||[])await context.close();});
 after(async()=>{await browser?.close(); await new Promise(r=>server?.close(r));});
 async function canvasPixels(locator) {
- return locator.evaluate(canvas=>{
+ return locator.evaluateAll(canvases=>canvases.map(canvas=>{
   let pixels;
   const gl=canvas.getContext('webgl');
   if(gl){ pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels); }
@@ -40,7 +40,7 @@ async function canvasPixels(locator) {
   let hash=2166136261;
   for(let i=0;i<pixels.length;i++)hash=Math.imul(hash^pixels[i],16777619);
   return hash>>>0;
- });
+ }).join(','));
 }
 async function page(options={},path='/'){const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',...options});context.setDefaultTimeout(5000);const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url+path);return {p,context};}
 
@@ -355,16 +355,16 @@ async function page(options={},path='/'){const context=await browser.newContext(
  // Compares the painted page with and without the jet layer, measured around the black-hole centre.
  async function jetFootprint(p){
   const shot=async()=>(await p.screenshot()).toString('base64');
-  const jet=p.locator('#universe .light-jet');
+  const jets=p.locator('#universe .light-jet');
   const withJet=await shot();
-  await jet.evaluate(element=>{element.style.visibility='hidden';});
+  await jets.evaluateAll(elements=>elements.forEach(element=>{element.style.visibility='hidden';}));
   const withoutJet=await shot();
-  await jet.evaluate(element=>{element.style.visibility='';});
+  await jets.evaluateAll(elements=>elements.forEach(element=>{element.style.visibility='';}));
   return p.evaluate(async([a,b])=>{
    const read=async source=>{const image=new Image();image.src='data:image/png;base64,'+source;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const context=canvas.getContext('2d');context.drawImage(image,0,0);return context.getImageData(0,0,canvas.width,canvas.height);};
    const [on,off]=await Promise.all([read(a),read(b)]);
    const art=document.querySelector('#universe').getBoundingClientRect(),card=document.querySelector('.hero-copy').getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();
-   const cx=art.x+art.width/2,cy=art.y+art.height/2,result={edge:0,shadow:0,core:0,card:0,header:0,peak:0};
+   const cx=art.x+art.width/2,cy=art.y+art.height/2,result={edge:0,shadow:0,core:0,card:0,header:0,peak:0,upper:0,lower:0,lowerPeak:0};
    for(let y=0;y<on.height;y++)for(let x=0;x<on.width;x++){
     const i=(y*on.width+x)*4,d=Math.max(Math.abs(on.data[i]-off.data[i]),Math.abs(on.data[i+1]-off.data[i+1]),Math.abs(on.data[i+2]-off.data[i+2]));
     if(!d)continue;
@@ -372,6 +372,8 @@ async function page(options={},path='/'){const context=await browser.newContext(
     result.peak=Math.max(result.peak,d);
     if(x<2||y<2||x>=on.width-2||y>=on.height-2)result.edge=Math.max(result.edge,d);
     if(r<.015)result.shadow=Math.max(result.shadow,d);else if(r<.08)result.core=Math.max(result.core,d);
+    // Inside the disk: total jet light above and below the hole.
+    if(r>=.015&&r<.15){if(y<cy)result.upper+=d;else{result.lower+=d;result.lowerPeak=Math.max(result.lowerPeak,d);}}
     if(x>=card.left&&x<card.right&&y>=card.top&&y<card.bottom)result.card=Math.max(result.card,d);
     if(x>=header.left&&x<header.right&&y>=header.top&&y<header.bottom)result.header=Math.max(result.header,d);
    }
@@ -387,7 +389,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
    let leaks=0;for(let i=0;i<pixels.length;i+=4)if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>pixels[i+3])leaks++;
    return {name:canvas.id||canvas.className,premultiplied:gl.getContextAttributes().premultipliedAlpha,leaks};
   }));
-  assert.equal(canvases.length,2);
+  assert.equal(canvases.length,3);
   // Safari composites unpremultiplied WebGL output as premultiplied: transparent pixels then paint a box and the jet turns flat.
   for(const canvas of canvases){
    assert.equal(canvas.premultiplied,true,`${canvas.name} context must be premultiplied`);
@@ -399,13 +401,16 @@ async function page(options={},path='/'){const context=await browser.newContext(
   for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    const {p,context}=await page({viewport});
    await p.waitForFunction(()=>document.querySelector('#universe').dataset.artReady==='true');
-   assert.equal(await p.locator('#universe .light-jet[aria-hidden="true"]').count(),1,'jet layer');
+   assert.equal(await p.locator('#universe .light-jet[aria-hidden="true"]').count(),2,'one layer per cone');
    const jet=await jetFootprint(p);
    assert.ok(jet.edge>0,`jet must leave the viewport at ${viewport.width}px`);
    assert.ok(jet.core>24,`jet must reach the hole across the disk at ${viewport.width}px (${jet.core})`);
    assert.equal(jet.shadow,0,`jet must vanish into the shadow at ${viewport.width}px`);
    assert.ok(jet.card<=jet.peak/4,`jet must pass behind the hero copy at ${viewport.width}px (${jet.card}/${jet.peak})`);
    // On desktop the upper cone crosses the navigation bar at the top of the page, under its links.
+   // The lower cone passes behind the disk, glimpsed only through the halo's translucent gaps.
+   assert.ok(jet.lower<jet.upper/2,`lower cone must pass behind the disk at ${viewport.width}px (${jet.lower}/${jet.upper})`);
+   assert.ok(jet.lowerPeak>24,`lower cone must show through the halo's gaps at ${viewport.width}px (${jet.lowerPeak})`);
    if(viewport.width>760)assert.ok(jet.header>24,`jet must cross the navbar at the top of the page (${jet.header})`);
    // Phones never show the jet in the navbar, and Safari can keep painting a stale transparent header while scrolling.
    else assert.ok(await p.locator('.site-header').evaluate(header=>Number((getComputedStyle(header).backgroundColor.match(/[\d.]+/g)||[])[3]??1))>=.9,'mobile header stays solid');
@@ -418,6 +423,33 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const first=await canvasPixels(moving.p.locator('.light-jet'));await moving.p.waitForTimeout(600);
   assert.notEqual(await canvasPixels(moving.p.locator('.light-jet')),first,'jet flows when motion is allowed');
   await moving.context.close();
+ });
+
+ test('matter visibly falls into the hole and the jets carry light away from it',async()=>{
+  const {p,context}=await page({reducedMotion:'no-preference'});
+  await p.waitForFunction(()=>document.querySelector('#universe').dataset.motion==='running');
+  // Reads each layer twice and finds which way its fine texture moved: positive means counter-clockwise for the disk ring, away from the hole for a jet.
+  const shifts=await p.evaluate(async()=>{
+   const read=canvas=>{const gl=canvas.getContext('webgl'),pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;};
+   const at=(canvas,pixels,x,y)=>{const i=(Math.round(y)*canvas.width+Math.round(x))*4;return pixels[i]+pixels[i+1]+pixels[i+2]+pixels[i+3];};
+   const highPass=(values,circular)=>values.map((v,i)=>{let sum=0,n=0;for(let k=-7;k<=7;k++){const j=circular?(i+k+values.length)%values.length:i+k;if(j>=0&&j<values.length){sum+=values[j];n++;}}return v-sum/n;});
+   // Static content correlates symmetrically around zero lag and cancels; only travel tips the balance.
+   const lag=(a,b,circular)=>{let balance=0;for(let l=-30;l<=30;l++){let total=0;for(let i=0;i<a.length;i++){const j=circular?(i+l+a.length)%a.length:i+l;if(j>=0&&j<a.length)total+=a[i]*b[j];}balance+=Math.sign(l)*total;}return Math.round(balance);};
+   const wait=()=>new Promise(resolve=>setTimeout(resolve,150));
+   const disk=document.querySelector('#space-canvas');
+   const ring=pixels=>{const values=[];for(const r of [.22,.3,.38])for(let k=0;k<720;k++){const a=k/720*Math.PI*2,x=r*Math.cos(a),y=.51*r*Math.sin(a);values.push(at(disk,pixels,(Math.cos(.43)*x-Math.sin(.43)*y)/1.625*disk.width+disk.width/2,(Math.sin(.43)*x+Math.cos(.43)*y)/1.125*disk.height+disk.height/2));}return highPass(values,true);};
+   const jets=[...document.querySelectorAll('#universe .light-jet')];
+   const axis=(canvas,pixels)=>{const values=[];for(let x=0;x<canvas.width;x++){let sum=0;for(let y=-8;y<=8;y++)sum+=at(canvas,pixels,x,canvas.height/2+y);values.push(sum);}
+    // The hole is at the brighter half of each cone.
+    const half=values.length/2,sum=list=>list.reduce((a,b)=>a+b,0);
+    if(sum(values.slice(half))>sum(values.slice(0,half)))values.reverse();return highPass(values,false);};
+   const before={disk:ring(read(disk)),jets:jets.map(jet=>axis(jet,read(jet)))};
+   await wait();
+   return {disk:lag(before.disk,ring(read(disk)),true),jets:jets.map((jet,i)=>lag(before.jets[i],axis(jet,read(jet)),false))};
+  });
+  assert.ok(shifts.disk>0,`matter must orbit counter-clockwise, along the arms into the hole (${shifts.disk})`);
+  for(const shift of shifts.jets)assert.ok(shift>0,`jet plasma must stream away from the hole (${shift})`);
+  await context.close();
  });
 
  test('research visibly establishes scientific foundations and the Happiness Director role',async()=>{
