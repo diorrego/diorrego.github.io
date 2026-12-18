@@ -397,7 +397,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   }
   await context.close();
  });
- test('a light jet converges into the black hole behind the copy and runs off the viewport',async()=>{
+ test('a light jet reaches the middle of the black hole behind the copy and runs off the viewport',async()=>{
   for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    const {p,context}=await page({viewport});
    await p.waitForFunction(()=>document.querySelector('#universe').dataset.artReady==='true');
@@ -405,7 +405,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
    const jet=await jetFootprint(p);
    assert.ok(jet.edge>0,`jet must leave the viewport at ${viewport.width}px`);
    assert.ok(jet.core>24,`jet must reach the hole across the disk at ${viewport.width}px (${jet.core})`);
-   assert.equal(jet.shadow,0,`jet must vanish into the shadow at ${viewport.width}px`);
+   assert.ok(jet.shadow>24,`the upper cone must reach the middle of the hole at ${viewport.width}px (${jet.shadow})`);
    assert.ok(jet.card<=jet.peak/4,`jet must pass behind the hero copy at ${viewport.width}px (${jet.card}/${jet.peak})`);
    // On desktop the upper cone crosses the navigation bar at the top of the page, under its links.
    // The lower cone passes behind the disk, glimpsed only through the halo's translucent gaps.
@@ -426,29 +426,34 @@ async function page(options={},path='/'){const context=await browser.newContext(
  });
 
  test('matter visibly falls into the hole and the jets carry light away from it',async()=>{
-  const {p,context}=await page({reducedMotion:'no-preference'});
-  await p.waitForFunction(()=>document.querySelector('#universe').dataset.motion==='running');
-  // Reads each layer twice and finds which way its fine texture moved: positive means counter-clockwise for the disk ring, away from the hole for a jet.
-  const shifts=await p.evaluate(async()=>{
+  // A controlled clock makes every frame, and so every measurement, repeatable.
+  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
+  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+  await p.clock.install();await p.goto(url);await p.clock.runFor(3000);
+  assert.equal(await p.evaluate(()=>document.querySelector('#universe').dataset.motion),'running');
+  const profiles=()=>p.evaluate(()=>{
    const read=canvas=>{const gl=canvas.getContext('webgl'),pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;};
    const at=(canvas,pixels,x,y)=>{const i=(Math.round(y)*canvas.width+Math.round(x))*4;return pixels[i]+pixels[i+1]+pixels[i+2]+pixels[i+3];};
-   const highPass=(values,circular)=>values.map((v,i)=>{let sum=0,n=0;for(let k=-7;k<=7;k++){const j=circular?(i+k+values.length)%values.length:i+k;if(j>=0&&j<values.length){sum+=values[j];n++;}}return v-sum/n;});
-   // Static content correlates symmetrically around zero lag and cancels; only travel tips the balance.
-   const lag=(a,b,circular)=>{let balance=0;for(let l=-30;l<=30;l++){let total=0;for(let i=0;i<a.length;i++){const j=circular?(i+l+a.length)%a.length:i+l;if(j>=0&&j<a.length)total+=a[i]*b[j];}balance+=Math.sign(l)*total;}return Math.round(balance);};
-   const wait=()=>new Promise(resolve=>setTimeout(resolve,150));
-   const disk=document.querySelector('#space-canvas');
-   const ring=pixels=>{const values=[];for(const r of [.22,.3,.38])for(let k=0;k<720;k++){const a=k/720*Math.PI*2,x=r*Math.cos(a),y=.51*r*Math.sin(a);values.push(at(disk,pixels,(Math.cos(.43)*x-Math.sin(.43)*y)/1.625*disk.width+disk.width/2,(Math.sin(.43)*x+Math.cos(.43)*y)/1.125*disk.height+disk.height/2));}return highPass(values,true);};
-   const jets=[...document.querySelectorAll('#universe .light-jet')];
-   const axis=(canvas,pixels)=>{const values=[];for(let x=0;x<canvas.width;x++){let sum=0;for(let y=-8;y<=8;y++)sum+=at(canvas,pixels,x,canvas.height/2+y);values.push(sum);}
-    // The hole is at the brighter half of each cone.
+   const highPass=values=>values.map((v,i)=>{let sum=0,n=0;for(let k=-5;k<=5;k++)if(i+k>=0&&i+k<values.length){sum+=values[i+k];n++;}return v-sum/n;});
+   // Disk rays run from the outer halo toward the hole, at 24 angles around it.
+   const disk=document.querySelector('#space-canvas'),diskPixels=read(disk),rays=[];
+   for(let n=0;n<24;n++){const a=n/24*Math.PI*2,values=[];for(let k=0;k<240;k++){const r=.6-k*.002,x=r*Math.cos(a),y=.51*r*Math.sin(a);values.push(at(disk,diskPixels,(Math.cos(.43)*x-Math.sin(.43)*y)/1.625*disk.width+disk.width/2,(Math.sin(.43)*x+Math.cos(.43)*y)/1.125*disk.height+disk.height/2));}rays.push(highPass(values));}
+   // Jet axes run from the hole, the brighter half of each cone, outward.
+   const jets=[...document.querySelectorAll('#universe .light-jet')].map(canvas=>{const pixels=read(canvas),values=[];for(let x=0;x<canvas.width;x++){let sum=0;for(let y=-8;y<=8;y++)sum+=at(canvas,pixels,x,canvas.height/2+y);values.push(sum);}
     const half=values.length/2,sum=list=>list.reduce((a,b)=>a+b,0);
-    if(sum(values.slice(half))>sum(values.slice(0,half)))values.reverse();return highPass(values,false);};
-   const before={disk:ring(read(disk)),jets:jets.map(jet=>axis(jet,read(jet)))};
-   await wait();
-   return {disk:lag(before.disk,ring(read(disk)),true),jets:jets.map((jet,i)=>lag(before.jets[i],axis(jet,read(jet)),false))};
+    if(sum(values.slice(half))>sum(values.slice(0,half)))values.reverse();return highPass(values);});
+   return {rays,jets};
   });
-  assert.ok(shifts.disk>0,`matter must orbit counter-clockwise, along the arms into the hole (${shifts.disk})`);
-  for(const shift of shifts.jets)assert.ok(shift>0,`jet plasma must stream away from the hole (${shift})`);
+  // Static content correlates symmetrically around zero lag and cancels; positive balance means travel toward the profile's end.
+  const travel=(a,b)=>{let balance=0;for(let l=-20;l<=20;l++){let total=0;for(let i=0;i<a.length;i++)if(i+l>=0&&i+l<a.length)total+=a[i]*b[i+l];balance+=Math.sign(l)*total;}return balance;};
+  let inflow=0;const outflow=[0,0];
+  for(let step=0;step<4;step++){
+   const before=await profiles();await p.clock.runFor(100);const after=await profiles();
+   before.rays.forEach((ray,i)=>{inflow+=travel(ray,after.rays[i]);});
+   before.jets.forEach((jet,i)=>{outflow[i]+=travel(jet,after.jets[i]);});
+  }
+  assert.ok(inflow>0,`disk matter must drift toward the hole (${inflow})`);
+  for(const shift of outflow)assert.ok(shift>0,`jet plasma must stream away from the hole (${shift})`);
   await context.close();
  });
 

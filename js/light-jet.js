@@ -21,17 +21,11 @@ void main() {
   float s = (cell.x-${hole}.0)*2.5;
   float d = (0.5-cell.y)*0.36;
   float a = abs(s);
-  // Almost no width at the apex, so each cone tapers to a needle point inside the hole.
+  // Almost no width at the apex: the upper cone runs over the shadow to a needle point in the middle; the opaque shadow hides the lower one.
   float w = 0.0006+a*0.055;
   float q = d/w;
   if (abs(q) > 1.6 || a > 2.5) { gl_FragColor = vec4(0.0); return; }
   float t = time*motion;
-
-  // The disk's own horizon test, so the light vanishes exactly where its shadow begins.
-  vec2 screen = turn(vec2(s,d),${ANGLE.toFixed(5)});
-  vec2 disk = turn(vec2(screen.x,-screen.y)*1.625,-0.43);
-  disk.y /= 0.51;
-  float outside = smoothstep(0.082,0.096,length(disk));
 
   // Plasma streams away from the hole along both cones; each cone gets its own texture.
   vec2 seed = mix(vec2(17.3,5.1),vec2(3.7,11.9),step(0.0,s));
@@ -49,7 +43,7 @@ void main() {
   float halo = exp(-q*q*0.8)*0.5*exp(-a*6.0);
   float glow = exp(-a*1.1)+1.2*exp(-a*7.0);
   float fade = 1.0-smoothstep(1.3,2.45,a);
-  float heat = (core+sheath*(0.8+0.35*knots)+halo)*glow*fade*edge*outside;
+  float heat = (core+sheath*(0.8+0.35*knots)+halo)*glow*fade*edge;
 
   // Quantized bands keep the disk's small-pixel illustration character.
   heat = floor(heat*24.0)/24.0;

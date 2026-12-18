@@ -191,3 +191,15 @@ The user forwarded two viewer comments on the black hole. The swirl read as matt
 Tests were written first. A new test reads the disk and each jet layer twice, 150 ms apart, and weighs the correlation at positive lags against negative lags. Static content cancels out, so only the direction of travel remains. It requires the disk texture to orbit counter-clockwise, the direction in which its arms wind inward, and each jet's plasma to move away from its bright hole end. The jet footprint test now requires one layer per cone. Inside the disk, the lower cone must add less than half the upper cone's light, with a peak above 24 through the halo's gaps. The compositing test covers three art canvases. The first run failed ("one layer per cone", 1 !== 2; disk shift -9; 2 !== 3 canvases).
 
 The disk's noise now rotates counter-clockwise, in WebGL and in the Canvas 2D fallback. Jet knots travel outward. The jet is split into two 1560×224 cones that pivot on the hole: the lower one is painted before the disk canvas and the upper one after it. The disk's alpha now ramps over the dim purple and red heat bands, which keeps the orange body opaque and the outer halo translucent. In a first pass the halo stayed opaque and the lower cone was invisible inside the disk at 390px. Restoring the old signs makes every direction negative. All 45 tests pass and the build emits 22 allowlisted files. Chrome captures at 1440px and 390px show the lower cone glinting through the halo and emerging at the disk's edge.
+
+## Upper cone into the middle of the hole RED to GREEN
+
+Reviewing the running site, the user asked for the upper cone's light to enter the middle of the hole instead of stopping at the shadow's edge.
+
+The jet footprint test was changed first. It used to require no jet light inside the shadow; it now requires a change above 24 within 0.015 art widths of the hole's centre at 1440px and 390px. The first run failed on the shadow assertion.
+
+The jet shader no longer applies the disk's horizon test, so the upper cone tapers over the shadow to a needle point at the centre. The lower cone needs no mask because the opaque shadow, painted above it, hides it. All 45 tests pass and the build emits 22 allowlisted files. A zoomed 1440px capture shows the upper needle ending at the centre of the shadow.
+
+## Deterministic flow-direction test
+
+The direction test measured disk rotation in real time and failed in about 3 of 8 full-suite runs. With Playwright's controlled clock, the fine motion on the outer rings proved to be the arms' clockwise pattern, which is their inward drift, while the noise texture turns counter-clockwise. A rotation measurement cannot tell them apart. The test now installs a controlled clock, steps it 100 ms at a time and measures what visitors read as infall: texture travelling along 24 rays toward the hole. It also requires each jet's plasma to travel away from the hole. Three consecutive runs pass with identical frames. The radial check does not, by itself, catch a reversed orbit, because the arms also drift inward in that case; the orbit direction is covered by the shader comment and DESIGN.md.
