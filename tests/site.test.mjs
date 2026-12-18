@@ -431,7 +431,7 @@ async function page(options={},path='/'){const context=await browser.newContext(
   const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
   await p.clock.install();await p.goto(url);await p.clock.runFor(3000);
   // Paused, time moves only when the test steps it; reading pixels cannot advance it.
-  await p.clock.pauseAt(await p.evaluate(()=>Date.now()+40));
+  await p.clock.pauseAt(await p.evaluate(()=>Date.now()+1000));
   assert.equal(await p.evaluate(()=>document.querySelector('#universe').dataset.motion),'running');
   const profiles=()=>p.evaluate(()=>{
    const read=canvas=>{const gl=canvas.getContext('webgl'),pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;};
