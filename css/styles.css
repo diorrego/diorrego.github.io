@@ -380,8 +380,11 @@ details[open] > summary svg { transform: rotate(45deg); }
 .black-hole-scene.has-canvas #black-hole-fallback { opacity: 0; }
 /* The smooth rings are the no-JS art; while scripts load, wait for the pixel renderer instead. */
 .js-loading .black-hole-scene:not([data-renderer]) #black-hole-fallback { opacity: 0; }
-/* The light jet is its own WebGL strip centred on the hole, painted above the disk and under main's text; JS sets its rotation. */
-.universe .light-jet { inset: auto; left: 50%; top: 50%; width: 500%; height: auto; translate: -50% -50%; pointer-events: none; }
+/* Each jet cone is its own WebGL strip pivoting on the hole, under main's text; JS sets the rotation.
+   The lower cone is painted before the disk, so it shows only through the halo's translucent gaps. */
+.universe .light-jet { inset: auto; left: 50%; top: 50%; width: 250%; height: auto; pointer-events: none; }
+.universe .light-jet.back { translate: 0 -50%; transform-origin: 0 50%; }
+.universe .light-jet.front { translate: -100% -50%; transform-origin: 100% 50%; }
 @media (max-width: 760px) {
   .hero { display: flex; gap: 38px; }
   .terminal-body { padding: 25px 18px 17px; }

@@ -65,9 +65,9 @@ void main() {
   float a = atan(disk.y,disk.x);
   float horizon = 0.082;
 
-  // Kepler-like differential rotation keeps the shadow fixed while matter flows.
+  // Kepler-like differential rotation, counter-clockwise: the arms wind inward that way, so matter follows them into the hole.
   float orbital = t*(0.16+0.064/max(r,0.085));
-  vec2 flow = vec2(cos(a+orbital),sin(a+orbital))*r;
+  vec2 flow = vec2(cos(a-orbital),sin(a-orbital))*r;
   float broad = turbulence(flow*7.0+vec2(2.1,4.7));
   float grain = turbulence(flow*42.0+vec2(broad*3.0));
   float winding = a*4.0+log(max(r,0.06))*10.5+t*1.15;
@@ -95,7 +95,8 @@ void main() {
   // Quantized temperature bands retain the small-pixel illustration character.
   heat = floor(heat*25.0)/25.0;
   vec3 color = thermal(heat);
-  float alpha = smoothstep(0.014,0.075,heat);
+  // The dim outer halo stays translucent, so the cone behind the disk glimmers through it.
+  float alpha = smoothstep(0.014,0.32,heat);
   float shadow = 1.0-smoothstep(horizon*0.94,horizon,r);
   color = mix(color,vec3(0.002,0.003,0.006),shadow);
   alpha = max(alpha,shadow);
@@ -189,7 +190,7 @@ function createCanvasRenderer(original) {
       for (let i=0; i<geometry.length; i++) {
         const {r,a,envelope}=geometry[i];
         const orbital=t*(.16+.064/Math.max(r,.085));
-        const grain=.5+.22*Math.sin(Math.cos(a+orbital)*r*113+Math.sin(a+orbital)*r*77)+.13*Math.sin(r*147-a*17-orbital*13);
+        const grain=.5+.22*Math.sin(Math.cos(a-orbital)*r*113+Math.sin(a-orbital)*r*77)+.13*Math.sin(r*147-a*17+orbital*13);
         const ribbons=.5+.5*Math.sin(a*4+Math.log(Math.max(r,.06))*10.5+t*1.15+grain*5);
         let heat=envelope*(.43+grain*.91)*(.56+ribbons*.52)*1.98;
         heat*=Math.max(0,Math.min(1,(r-.080)/.028));
